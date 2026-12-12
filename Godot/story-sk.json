@@ -1,0 +1,106 @@
+{
+  "title": "Posledný prívoz",
+  "start": "s1",
+  "nodes": [
+    {
+      "id": "s1",
+      "title": "Mólo č. 3",
+      "text": "Posledný prívoz mešká. Na konci móla svieti výklad stánku, ktorý tu včera nebol.",
+      "choices": [
+        {
+          "label": "Kúpiť si lístok",
+          "to": "s2",
+          "require": "",
+          "give": ""
+        },
+        {
+          "label": "Zájsť k majáku",
+          "to": "s3",
+          "require": "",
+          "give": ""
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "Stánok",
+      "text": "„Spiatočný?“ Žena ukáže na starý mosadzný žetón. V skle vidíš odraz prázdneho nábrežia.",
+      "choices": [
+        {
+          "label": "Vziať žetón",
+          "to": "s4",
+          "require": "",
+          "give": "token"
+        },
+        {
+          "label": "Opýtať sa na hmlu",
+          "to": "s3",
+          "require": "",
+          "give": ""
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "Schodisko",
+      "text": "Na stopäťdesiatom schode sedí strážca. „Svetlo zhaslo. Nafty je dosť, chýba len iskra.“",
+      "choices": [
+        {
+          "label": "Použiť zápalku",
+          "to": "s4",
+          "require": "",
+          "give": "light"
+        },
+        {
+          "label": "Vrátiť sa na mólo",
+          "to": "s1",
+          "require": "",
+          "give": ""
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Na palube",
+      "text": "Loď sa pohne skôr, než nastúpi posledný cestujúci. Z hmly sa ozýva zvon.",
+      "choices": [
+        {
+          "label": "Ukázať žetón",
+          "to": "s5",
+          "require": "token",
+          "give": ""
+        },
+        {
+          "label": "Nasledovať lúč",
+          "to": "s6",
+          "require": "light",
+          "give": ""
+        },
+        {
+          "label": "Zazvoniť späť",
+          "to": "s7",
+          "require": "",
+          "give": ""
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Druhý breh",
+      "text": "Na opačnom brehu čaká mladšia verzia teba. Natiahne ruku. Teraz už vieš, prečo si kúpil spiatočný.",
+      "choices": []
+    },
+    {
+      "id": "s6",
+      "title": "Za svetlom",
+      "text": "V lúči sa ukáže drevená loďka. Na palube je človek, ktorý nestihol prívoz. Kapitán mu hodí lano.",
+      "choices": []
+    },
+    {
+      "id": "s7",
+      "title": "Ozvena",
+      "text": "Zvon na brehu odpovie dvakrát. Keď hmla ustúpi, stojíš pri stánku. Žena odkladá mosadzný žetón do zásuvky.",
+      "choices": []
+    }
+  ]
+}

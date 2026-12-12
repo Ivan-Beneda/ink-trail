@@ -1,0 +1,22 @@
+INK TRAIL   /   THE LAST FERRY   /   GODOT 4.7.2
+Windows x64
+
+SK
+Rozbaľ archív. InkTrail.exe a InkTrail.pck musia zostať v tom istom priečinku.
+Spusti InkTrail.exe a hore vyber Slovenský príbeh.
+Voľby majú čísla 1 až 6. Backspace vráti krok aj získané predmety.
+Kláves R začne príbeh odznova. Zmena jazykovej ukážky tiež začne novú hru.
+Načítaj JSON z webového editora cez Otvoriť JSON alebo potiahni súbor do okna.
+Program je nepodpísaný. Pracuje lokálne a po zatvorení neukladá priebeh.
+
+EN
+Extract both InkTrail.exe and InkTrail.pck to the same folder and run the EXE.
+Click a choice or use 1–6. Backspace returns to the previous scene and rolls
+back the inventory. R restarts the story. Switching samples resets the run.
+Use Open JSON or drop a story.json file exported from the web editor.
+The player is unsigned. It runs locally and keeps no progress between launches.
+
+Editor  https://ivan-beneda.vezen.chatgpt.site/?p=ink-trail
+Source  https://github.com/Ivan-Beneda/ink-trail
+Engine  https://godotengine.org/license/
+See GODOT-NOTICES.txt for the engine and third-party notices.

@@ -1,0 +1,106 @@
+{
+  "title": "The Last Ferry",
+  "start": "s1",
+  "nodes": [
+    {
+      "id": "s1",
+      "title": "Pier three",
+      "text": "The last ferry is late. At the end of the pier, light spills from a kiosk that wasn’t there yesterday.",
+      "choices": [
+        {
+          "label": "Buy a ticket",
+          "to": "s2",
+          "require": "",
+          "give": ""
+        },
+        {
+          "label": "Walk to the lighthouse",
+          "to": "s3",
+          "require": "",
+          "give": ""
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "The kiosk",
+      "text": "“A return?” The clerk points at an old brass token. The window reflects an empty waterfront.",
+      "choices": [
+        {
+          "label": "Take the token",
+          "to": "s4",
+          "require": "",
+          "give": "token"
+        },
+        {
+          "label": "Ask about the fog",
+          "to": "s3",
+          "require": "",
+          "give": ""
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "The stairwell",
+      "text": "The keeper sits on step 150. “The lamp’s out. We have fuel. All we need is a spark.”",
+      "choices": [
+        {
+          "label": "Strike a match",
+          "to": "s4",
+          "require": "",
+          "give": "light"
+        },
+        {
+          "label": "Go back to the pier",
+          "to": "s1",
+          "require": "",
+          "give": ""
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "On board",
+      "text": "The boat moves before the last passenger can board. A bell rings in the fog.",
+      "choices": [
+        {
+          "label": "Show the token",
+          "to": "s5",
+          "require": "token",
+          "give": ""
+        },
+        {
+          "label": "Follow the beam",
+          "to": "s6",
+          "require": "light",
+          "give": ""
+        },
+        {
+          "label": "Ring the bell back",
+          "to": "s7",
+          "require": "",
+          "give": ""
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "The far bank",
+      "text": "A younger version of you waits on the far bank, hand outstretched. Now you know why you bought a return.",
+      "choices": []
+    },
+    {
+      "id": "s6",
+      "title": "Into the light",
+      "text": "The beam catches a dinghy. The passenger who missed the ferry is aboard. The captain throws a line.",
+      "choices": []
+    },
+    {
+      "id": "s7",
+      "title": "The echo",
+      "text": "The bell on shore answers twice. As the fog clears, you’re back at the kiosk. The clerk puts a brass token away.",
+      "choices": []
+    }
+  ]
+}
