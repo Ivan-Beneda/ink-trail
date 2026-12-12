@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "description": "Branching dialogue authoring, validation and interactive playback",
-  "author": "Ivan Beneda",
+  "homepage": "https://ivan-beneda.vezen.chatgpt.site/?p=ink-trail",
+  "repository": "github:Ivan-Beneda/ink-trail",
   "type": "module",
   "engines": {
     "node": ">=24"
