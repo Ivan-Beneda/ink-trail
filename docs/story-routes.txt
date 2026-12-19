@@ -1,0 +1,32 @@
+INK TRAIL   /   The Last Ferry · The keeper’s note
+Scenes   8     States   10     Endings   4
+Numbers count visible options only. Start each route from the beginning.
+In the Godot player, put the --route flag after --.
+
+ENDING   /   s5 · The far bank
+--route=1,1,1
+  •   s1 · Pier three
+  1   Buy a ticket   →   s2 · The kiosk
+  1   Take the token   →   s4 · On board   [token]
+  1   Show the token   →   s5 · The far bank   [token]
+
+ENDING   /   s7 · The echo
+--route=1,1,2
+  •   s1 · Pier three
+  1   Buy a ticket   →   s2 · The kiosk
+  1   Take the token   →   s4 · On board   [token]
+  2   Ring the bell back   →   s7 · The echo   [token]
+
+ENDING   /   s6 · Into the light
+--route=2,1,1
+  •   s1 · Pier three
+  2   Walk to the lighthouse   →   s3 · The stairwell
+  1   Strike a match   →   s4 · On board   [light]
+  1   Follow the beam   →   s6 · Into the light   [light]
+
+ENDING   /   s8 · The keeper’s note
+--route=2,1,3
+  •   s1 · Pier three
+  2   Walk to the lighthouse   →   s3 · The stairwell
+  1   Strike a match   →   s4 · On board   [light]
+  3   Hold the chart to the light   →   s8 · The keeper’s note   [light]

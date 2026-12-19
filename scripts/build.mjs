@@ -5,6 +5,7 @@ await mkdir('dist', { recursive: true });
 await build({
   entryPoints: ['src/main.js'],
   bundle: true,
+  loader: { '.woff2': 'dataurl' },
   format: 'esm',
   target: ['es2022'],
   outfile: 'dist/app.js',
@@ -15,4 +16,6 @@ const page = await readFile('index.html', 'utf8');
 await writeFile('dist/index.html', page);
 await access('dist/app.css');
 if (pkg.dependencies?.three) await copyFile('node_modules/three/LICENSE', 'dist/three-license.txt');
+await copyFile('node_modules/@fontsource-variable/lora/LICENSE', 'dist/lora-OFL.txt');
+await copyFile('node_modules/@fontsource-variable/figtree/LICENSE', 'dist/figtree-OFL.txt');
 console.log('Built', pkg.name);

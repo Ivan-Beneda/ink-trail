@@ -6,18 +6,24 @@ An editor for branching stories with a web reader and a separate Godot 4 player.
 
 ![Branching dialogue authoring, validation and interactive playback](docs/preview.webp)
 
-## Try it
+## Rehearse a branch
 
-1. Select **Read**. At the kiosk take the brass token. On board, the token opens one ending. Reach the boat via the lighthouse to see a different choice.
-2. Switch back to the editor. Select a scene in the graph and edit its passage. **+ Scene** creates a new node and links it from the selected scene when there is room. Each choice can require a flag and grant a flag.
-3. Save a JSON source file. Open it again in the editor or drag it onto the Windows player. Export HTML to read a standalone story offline.
-4. Try requiring a flag no choice can grant. The analysis below the graph links to the affected scenes. Undo returns to the previous draft.
+1. Choose **Into the light** under **Test route**. The map highlights a shortest route to that ending. Select **On board** and **Read from this scene**. The player starts with the lamp lit. Other paths can reach the same boat carrying a token.
+2. Set a bookmark with **B**, open the journal with **J**, rewind to the pier and take the other path. Press **L** to recover the bookmark, including earlier decisions. **R** restarts with a clean inventory. The current bookmark lasts until the reader closes or another story opens.
+3. Return to the editor. Use **+ Scene** to link a new passage, change choice order with the up arrow, and set a requirement that nobody can obtain. The audit identifies the affected passage. A locked passage and a genuine ending have different labels.
+4. Save the source as JSON, download a test log, or export the same [reader](src/reader.ts) inside an offline HTML file. The editor keeps one local draft per language and an undo stack for the current editing session. Back up changes as JSON before replacing a draft.
+
+![Web reader with the lighthouse illuminated and a session bookmark](docs/reader.webp)
+
+### Try an extra ending
+
+Load [The keeper’s note](docs/the-last-ferry.json) into the editor or the Windows player. This edited version adds a fourth ending to the seven-scene sample. Its [test log](docs/story-routes.txt) includes the four shortest routes. Try `2,1,3`. At the boat, the third visible choice requires light. Arriving with only a token leaves two choices.
 
 ## How it works
 
-The [story engine](src/story.ts) validates the graph and explores pairs of scene IDs and player inventories. A reverse traversal from reachable endings finds states from which no ending is possible, including cycles. This is separate from checking unreachable scenes and choices. Navigation history retains flags per step so returning to an earlier scene restores its inventory.
+The [story engine](src/story.ts) validates the graph, then searches scene and inventory pairs breadth-first. It records the incoming transition that first reached each state, including both its original index and its number after the inventory check. The test log uses the visible number. Reverse traversal from endings identifies states without an exit. A scene can be safe with one inventory and trapped with another. Each test case is a shortest example for that scene and outcome. The audit covers reachable states, with a bound of 64 × 256 states. It cannot judge prose, intent or the quality of a story.
 
-The [Godot runtime](Godot/story.gd) interprets the same JSON as data. [The player](Godot/reader.gd) draws the lighthouse, boat, birds, moving beam and sky procedurally. The reader uses ordinary text controls. The web exporter escapes script boundaries and displays imported prose as text.
+The [Godot runtime](Godot/story.gd) interprets the same JSON as data. [The player](Godot/reader.gd) draws the harbour, boat, birds and sky procedurally. The lighthouse beam depends on the `light` flag. Both players offer text enlargement and a motion toggle. The browser respects the system preference for reduced motion. The exporter escapes script boundaries and displays imported prose as text.
 
 ## Run locally
 
@@ -27,10 +33,12 @@ Use Node.js 24 or newer. From the repository root run
 npm ci
 npm run check
 npm test
+npx playwright install chromium
+npm run test:browser
 npm start
 ```
 
-Open [English](http://127.0.0.1:4173/) or [Slovak](http://127.0.0.1:4173/?lang=sk). Set `PORT` to choose another local port. Run `npm run build` for the static client in `dist/`.
+Open [English](http://127.0.0.1:4173/) or [Slovak](http://127.0.0.1:4173/?lang=sk). Set `PORT` to choose another local port. Run `npm run build` for the static client in `dist/`. Serve the complete directory including the Lora and Figtree OFL notices. The web fonts are bundled locally. Offline reading uses system fonts.
 
 ## Godot and Windows
 
@@ -43,12 +51,23 @@ Open `Godot/project.godot` in Godot 4.7.2 or run the commands below from the rep
 ```sh
 godot --headless --path Godot --script test.gd
 godot --headless --path Godot -- --check --sk --sample-test
-godot --path Godot
+godot --path Godot -- --route=2,1,1
+godot --headless --path Godot -- --check --story=/absolute/path/to/the-last-ferry.json --route=2,1,3
 mkdir dist-win
 godot --headless --path Godot --export-release "Windows Desktop" ../dist-win/InkTrail.exe
 ```
 
-The Windows ZIP includes the unsigned executable, pack, instructions and engine notices. The reader accepts a local JSON path after `-- --story=path/to/story.json`. The English and Slovak stories are bundled.
+The 1.1.0 Windows ZIP includes the unsigned executable, pack, instructions and engine notices. The reader accepts a local JSON path after `-- --story=path/to/story.json`. The English and Slovak stories are bundled.
+
+## Verification and references
+
+Tested on 18 December 2026 with Node 24, Edge and Godot 4.7.2. The [route tests](tests/routes.test.mjs) include an inventory-changing cycle and a graph reaching all 16,384 state combinations. The [browser tests](tests/browser.mjs) exercise edited and invalid files, touch and keyboard navigation, a 320 px viewport, the inventory-specific rehearsal and the actual HTML download. Set `CHANNEL=msedge` to use an installed Edge browser. The [mobile journal](docs/journal.webp) shows a Slovak run.
+
+The [Godot tests](Godot/test.gd) cover all three endings in both languages, backtracking, invalid routes, text limits and bookmarks. The exported x64 archive was extracted and its contents compared with the build. Its unsigned executable ran headlessly through all six bundled routes, loaded the browser's edited JSON and rejected the locked path to the extra ending. The graphical capture comes from the Godot project running with OpenGL.
+
+- [Choice of Games on automated testing](https://www.choiceofgames.com/make-your-own-games/testing-choicescript-games-automatically/) informed the separation of structural coverage and guided replays. [inkle’s runtime guide](https://github.com/inkle/ink/blob/master/Documentation/RunningYourInk.md) informed the distinction between story data, available choices and a play session. Ink Trail uses its own JSON format.
+- [Godot keyboard navigation](https://docs.godotengine.org/en/stable/tutorials/ui/gui_navigation.html), [font setup](https://docs.godotengine.org/en/stable/tutorials/ui/gui_using_fonts.html) and [Windows export](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html) guided focus, fallback fonts and packaging.
+- [Xbox Accessibility Guideline 101](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/101) informed adjustable text sizes and separation of prose from the illustrated background. No accessibility certification is implied.
 
 ## Scope
 

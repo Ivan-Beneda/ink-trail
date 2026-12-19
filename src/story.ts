@@ -1,3 +1,4 @@
+import { mountReader, readerLayout } from './reader.ts';
 export type Choice = { label: string; to: string; require: string; give: string };
 export type Scene = { id: string; title: string; text: string; choices: Choice[] };
 export type Story = { title: string; start: string; nodes: Scene[] };
@@ -58,11 +59,32 @@ export function walk(story: Story, s: Session, idx: number): Session {
     flags: edge.give ? [...new Set([...s.flags, edge.give])].sort() : [...s.flags],
   };
 }
+export type Step = Session & { choice?: number; visible?: number };
+export type Rehearsal = { kind: 'ending' | 'locked' | 'trapped'; steps: Step[] };
+export function visibleRoute(story: Story, numbers: number[]): Step[] {
+  const trail: Step[] = [begin(story)];
+  for (const visible of numbers) {
+    const state = trail.at(-1)!;
+    if (!Number.isInteger(visible) || visible < 1) throw Error('choice');
+    const choice = story.nodes
+      .find((node) => node.id === state.at)!
+      .choices.map((edge, index) => ({ edge, index }))
+      .filter(({ edge }) => !edge.require || state.flags.includes(edge.require))[
+      visible - 1
+    ]?.index;
+    if (choice === undefined) throw Error('choice');
+    trail.push({ ...walk(story, state, choice), visible, choice });
+  }
+  return trail;
+}
 export function checkStory(story: Story) {
   // A scene may have a route out with one inventory and be trapped with another.
   const key = (s: Session) => s.at + ':' + s.flags.join(',');
   const todo = [begin(story)],
     visited = new Set<string>([key(todo[0])]);
+  // Keep a single shortest, playable witness per state. Retain all reverse
+  // edges separately for the reachability pass, including same-state cycles.
+  const source = new Map<string, { prior: number; choice: number; visible: number }>();
   const nodes = new Map(story.nodes.map((n) => [n.id, n])),
     reached = new Set<string>(),
     taken = new Set<string>();
@@ -87,6 +109,7 @@ export function checkStory(story: Story) {
         to = key(target);
       if (!visited.has(to)) {
         visited.add(to);
+        source.set(to, { prior: i, choice: j, visible: ways });
         todo.push(target);
       }
       if (!parents.has(to)) parents.set(to, []);
@@ -103,7 +126,38 @@ export function checkStory(story: Story) {
         back.push(p);
       }
     }
+  function route(target: Session) {
+    const steps: Step[] = [];
+    let at = target;
+    while (true) {
+      const edge = source.get(key(at));
+      if (!edge) {
+        steps.push(at);
+        break;
+      }
+      steps.push({ ...at, choice: edge.choice, visible: edge.visible });
+      at = todo[edge.prior];
+    }
+    return steps.reverse();
+  }
+  const paths = new Map<string, Step[]>(),
+    examples = new Map<string, Rehearsal>();
+  for (const s of todo) {
+    if (!paths.has(s.at)) paths.set(s.at, route(s));
+    const choices = nodes.get(s.at)!.choices;
+    const kind = !choices.length
+      ? 'ending'
+      : safe.has(key(s))
+        ? null
+        : choices.every((c) => c.require && !s.flags.includes(c.require))
+          ? 'locked'
+          : 'trapped';
+    // An inventory can be trapped at a scene that is safe with other flags.
+    if (kind && !examples.has(s.at + kind)) examples.set(s.at + kind, { kind, steps: route(s) });
+  }
   return {
+    paths,
+    cases: [...examples.values()],
     states: todo.length,
     endings: [...new Set(ending.map((k) => k.split(':')[0]))],
     unreachable: story.nodes.filter((n) => !reached.has(n.id)).map((n) => n.id),
@@ -133,27 +187,83 @@ export function layers(story: Story) {
   }
   return rows;
 }
+export function routeReport(story: Story, sk = false) {
+  const result = checkStory(story);
+  const t = (skText: string, enText: string) => (sk ? skText : enText);
+  const title = (id: string) =>
+    id + ' · ' + story.nodes.find((n) => n.id === id)!.title.replace(/\s+/g, ' ');
+  const lines = [
+    'INK TRAIL   /   ' + story.title.replace(/\s+/g, ' '),
+    t('Scény', 'Scenes') +
+      '   ' +
+      story.nodes.length +
+      '     ' +
+      t('Stavy', 'States') +
+      '   ' +
+      result.states +
+      '     ' +
+      t('Konce', 'Endings') +
+      '   ' +
+      result.endings.length,
+    t(
+      'Čísla počítajú len dostupné voľby. Každú trasu začni odznova.',
+      'Numbers count visible options only. Start each route from the beginning.'
+    ),
+    t(
+      'V prehrávači Godot zadaj po -- prepínač --route s číslami.',
+      'In the Godot player, put the --route flag after --.'
+    ),
+  ];
+  for (const item of result.cases) {
+    const steps = item.steps;
+    const heading =
+      item.kind === 'ending'
+        ? t('KONIEC', 'ENDING')
+        : item.kind === 'locked'
+          ? t('ZAMKNUTÉ', 'LOCKED')
+          : t('BEZ CESTY KU KONCU', 'NO PATH TO AN ENDING');
+    lines.push(
+      '',
+      heading + '   /   ' + title(steps.at(-1)!.at),
+      steps.length === 1
+        ? t('Úvodná scéna', 'Opening scene')
+        : '--route=' +
+            steps
+              .slice(1)
+              .map((s) => s.visible)
+              .join(',')
+    );
+    steps.forEach((s, i) => {
+      const choice = i
+        ? story.nodes.find((n) => n.id === steps[i - 1].at)!.choices[s.choice!]
+        : null;
+      lines.push(
+        '  ' +
+          (choice ? s.visible + '   ' + choice.label.replace(/\s+/g, ' ') + '   →   ' : '•   ') +
+          title(s.at) +
+          (s.flags.length ? '   [' + s.flags.join(', ') + ']' : '')
+      );
+    });
+  }
+  for (const [name, ids] of [
+    [t('NEDOSTUPNÉ', 'UNREACHABLE'), result.unreachable],
+    [t('NEPOUŽITEĽNÁ VOĽBA', 'UNUSABLE CHOICE'), result.blocked],
+  ] as const) {
+    if (ids.length) lines.push('', name, ...ids.map(title));
+  }
+  return lines.join('\n') + '\n';
+}
 export function standalone(source: Story, sk = false) {
   const data = JSON.stringify(normalize(source))
     .replaceAll('<', '\\u003c')
     .replaceAll('>', '\\u003e')
     .replaceAll('&', '\\u0026');
-  const again = sk ? 'Čítať odznova' : 'Read again',
-    back = sk ? 'Späť' : 'Back';
   return `<!doctype html><html lang="${sk ? 'sk' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ink Trail</title>
- <style>*{box-sizing:border-box}body{margin:0;color:#332d24;background:#f8f2e4;font:20px/1.6 Georgia,serif}main{max-width:660px;margin:9vh auto;padding:24px;overflow-wrap:anywhere}h1{font-weight:400;font-size:clamp(35px,6vw,52px);line-height:1.05}small{font:600 14px system-ui;color:#8e422d}p{white-space:pre-wrap}button{cursor:pointer;background:none;border:0;border-bottom:1px solid #bdab97;padding:12px 0;text-align:left;width:100%;font:inherit;color:#813c27;overflow-wrap:anywhere}button:hover{background:#e8dfcc}footer{margin-top:42px;display:flex;gap:14px}footer button{font:600 14px system-ui;width:auto}button:disabled{opacity:.5}</style></head>
- <body><main><small></small><h1></h1><p></p><section></section><footer><button id="back">${back}</button><button id="again">${again}</button></footer></main>
- <script type="application/json" id="story">${data}</script>
- <script>
- const q=s=>document.querySelector(s),data=JSON.parse(q('#story').textContent);document.title=data.title;let states=[]
- function reset(){states=[{id:data.start,flags:[]}];render()}
- function render(){const state=states.at(-1),node=data.nodes.find(n=>n.id===state.id)
- q('small').textContent=data.title;q('h1').textContent=node.title;q('p').textContent=node.text
- q('section').replaceChildren();q('#back').disabled=states.length===1
- for(const c of node.choices){if(c.require&&!state.flags.includes(c.require))continue
- const b=document.createElement('button');b.textContent='→ '+c.label
- b.onclick=()=>{states.push({id:c.to,flags:c.give?[...new Set([...state.flags,c.give])]:state.flags});render()};q('section').append(b)}
- }
- q('#again').onclick=reset;q('#back').onclick=()=>{if(states.length>1)states.pop();render()};reset()
- </script></body></html>`;
+<style>body{margin:0;background:#0b1c29}${readerLayout}</style></head>
+<body><main id="reader"></main>
+<script type="application/json" id="story">${data}</script>
+<script>
+const data=JSON.parse(document.getElementById('story').textContent);document.title=data.title;
+(${mountReader.toString()})(document.getElementById('reader'),data,${sk});
+</script></body></html>`;
 }
