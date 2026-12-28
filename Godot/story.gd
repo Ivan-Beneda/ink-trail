@@ -73,12 +73,38 @@ func restart() -> void:
 func current() -> Dictionary:
 	return chapters[history.back().at]
 
-func choices() -> Array[Dictionary]:
+# A second edition must describe the very same state machine. The ID
+# map permits any order of chapters, but option order drives route replay.
+func matches(other: Variant) -> bool:
+	if other == null or first != other.first or chapters.size() != other.chapters.size():
+		return false
+	for id in chapters.keys():
+		if not other.chapters.has(id):
+			return false
+		var a: Dictionary = chapters[id]
+		var b: Dictionary = other.chapters[id]
+		if a.choices.size() != b.choices.size():
+			return false
+		if a.text.strip_edges().is_empty() != b.text.strip_edges().is_empty():
+			return false
+		for i in a.choices.size():
+			for key in ["to", "give", "require"]:
+				if a.choices[i][key] != b.choices[i][key]:
+					return false
+	return true
+
+# Read text in either edition against the original inventory and history.
+# Called only after matches(). No duplicated save or second replay is needed.
+func choices_in(edition: Variant) -> Array[Dictionary]:
 	var options: Array[Dictionary] = []
-	for option in current().choices:
-		if option.require == "" or history.back().flags.has(option.require):
+	var state: Dictionary = history.back()
+	for option in edition.chapters[state.at].choices:
+		if option.require == "" or state.flags.has(option.require):
 			options.append(option)
 	return options
+
+func choices() -> Array[Dictionary]:
+	return choices_in(self)
 
 func advance(index: int) -> bool:
 	var options := choices()

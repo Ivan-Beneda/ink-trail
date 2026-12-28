@@ -2,7 +2,20 @@ import type { Story, Session } from './story.ts';
 
 // This function travels with the HTML export. Keep it independent of the
 // editor, browser storage and external assets. Imported prose is always text.
-export function mountReader(root: HTMLElement, story: Story, sk = false, initial: Session[] = []) {
+export function mountReader(
+  root: HTMLElement,
+  story: Story,
+  sk = false,
+  initial: Session[] = [],
+  translated: Story | null = null,
+  together = false,
+  language: 'en' | 'sk' = sk ? 'sk' : 'en',
+  heading?: (title: string, language: 'en' | 'sk') => void
+) {
+  const mountainBook = story.start === 's21' && story.nodes.some((n) => n.id === 's37');
+  let locale = language,
+    parallel = together && !!translated;
+  const other = () => (locale === 'en' ? 'sk' : 'en');
   const t = (a: string, b: string) => (sk ? a : b);
   const select = (q: string) => root.querySelector<HTMLElement>(q)!;
   const scene = (id: string) => story.nodes.find((n) => n.id === id)!;
@@ -12,7 +25,7 @@ export function mountReader(root: HTMLElement, story: Story, sk = false, initial
   let journal = false,
     offset = 0;
   const quiet = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  root.className = 'harbor' + (quiet ? ' still' : '');
+  root.className = 'harbor' + (quiet ? ' still' : '') + (mountainBook ? ' station' : '');
   const stars = Array.from(
     { length: 60 },
     (_, i) =>
@@ -27,7 +40,106 @@ export function mountReader(root: HTMLElement, story: Story, sk = false, initial
     (_, i) =>
       `<path d="M${154 + Math.sin(i * 37.8) * 26 - i * 0.7} ${436 + i * 3}h${7 + ((i * 19) % 26)}"/>`
   ).join('');
-  root.innerHTML = `<svg class="coast" viewBox="0 0 600 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  // Original risograph-style mountain plate for Eleven Minutes. The
+  // gondola runs along the same slope as its overhead cable.
+  function mountain() {
+    const snow = Array.from(
+      { length: 94 },
+      (_, i) =>
+        '<circle cx="' +
+        ((i * 73 + 37) % 617) +
+        '" cy="' +
+        ((i * i * 31 + 29 * i) % 597) +
+        '" r="' +
+        (i % 5 === 0 ? 1.95 : 0.9) +
+        '"/>'
+    ).join('');
+    const firs = Array.from({ length: 39 }, (_, i) => {
+      const x = 172 + i * 12,
+        y = 456 + Math.sin(i * 0.39) * 11 - i * 0.44,
+        h = 23 + ((i * 37) % 57);
+      return (
+        '<path transform="translate(' +
+        x +
+        ' ' +
+        y +
+        ') scale(' +
+        h / 80 +
+        ')" d="M0 -80L-13 -44L-7 -47L-19 -22L-12 -26L-25 0H25L12 -26L19 -22L7 -47L13 -44Z"/>'
+      );
+    }).join('');
+    return `<svg class="coast" viewBox="0 0 600 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+     <defs>
+      <linearGradient id="iris" x2="0" y2="1"><stop stop-color="#181c42"/><stop offset=".39" stop-color="#373c77"/><stop offset=".71" stop-color="#dd807c"/><stop offset="1" stop-color="#ffc881"/></linearGradient>
+      <linearGradient id="veil" x2=".35" y2=".8"><stop stop-color="#75efde" stop-opacity="0"/><stop offset=".73" stop-color="#69ddd6" stop-opacity=".25"/><stop offset="1" stop-color="#a1fadd" stop-opacity=".78"/></linearGradient>
+      <radialGradient id="halo"><stop stop-color="#fff5c3" stop-opacity=".6"/><stop offset="1" stop-color="#fff1ba" stop-opacity="0"/></radialGradient>
+      <linearGradient id="snowbank" x2=".28" y2="1"><stop stop-color="#eab1a0"/><stop offset="1" stop-color="#948dbf"/></linearGradient>
+     </defs>
+     <path d="M0 0H600V390H0Z" fill="url(#iris)"/>
+     <g fill="#e1fff6">${stars}</g>
+     <g class="aurora">
+      <path d="M-50 214Q44 145 236 143T643 -23V-53H-50Z" fill="url(#veil)"/>
+      <path d="M35 228Q164 124 337 158T665 51V-200H96Z" fill="url(#veil)" opacity=".6"/>
+      <path d="M5 222Q134 145 312 153T634 54" fill="none" stroke="#adfcea" stroke-width="1.8" opacity=".48"/>
+     </g>
+     <circle cx="158" cy="191" r="115" fill="url(#halo)"/>
+     <circle cx="158" cy="191" r="46" fill="#fff5cf"/><circle cx="151" cy="203" r="12" fill="#f3d9ba"/><circle cx="171" cy="169" r="5" fill="#f3d9ba"/>
+     <path d="M-40 315L100 234L139 262L232 188L273 258L308 235L373 302L433 272L501 195L551 231L638 159V480H-40Z" fill="#625485"/>
+     <path d="M115 279L232 188L273 258L249 234L251 245L229 216L216 257L196 243L160 279L183 244ZM430 274L501 195L551 231L507 214L491 248L482 234L461 261L463 244Z" fill="#ffcfb3"/>
+     <path d="M0 360L111 266L186 316L252 279L301 314L381 262L455 337L551 253L620 226V500H0Z" fill="#3c426a"/>
+     <path d="M304 329L381 262L455 337L418 311L396 308L384 287L374 312L361 291L333 323L345 301Z" fill="#858cc2"/>
+     <path d="M-30 353L102 334L206 363L270 331L357 342L433 385L486 318L638 259V598H-30Z" fill="#263250"/>
+     <g fill="#ffc975">${lights}</g>
+     <path d="M-70 360L540 131M-70 369L540 140" fill="none" stroke="#101c35" stroke-width="2.4"/>
+     <g class="car">
+      <path d="M189 262L195 280H212V293M175 264L202 254" fill="none" stroke="#18223b" stroke-width="4"/>
+      <path d="M180 292H242L247 339L236 352H188L177 342Z" fill="#cf553f"/>
+      <path d="M180 289H242L246 298H177Z" fill="#ffd7ae"/>
+      <path d="M184 301H238L240 327H182Z" fill="#13243a"/>
+      <path d="M187 304H206V322H185ZM211 304H235L237 322H211Z" fill="#ffcd73"/>
+      <path d="M192 316Q194 308 197 316L201 322H192ZM218 322L221 315L225 312L228 322Z" fill="#503445"/>
+      <path d="M182 333H241" stroke="#ffe0a2" stroke-width="3"/><path d="M194 351H234" stroke="#182036" stroke-width="4"/>
+     </g>
+     <g fill="#132942">${firs}</g>
+     <path d="M15 555Q217 401 387 424L631 390V650H0Z" fill="#142538"/>
+     <path d="M245 476L378 420L605 385V570L507 544L415 496L331 449Z" fill="url(#snowbank)"/>
+     <g stroke="#19253c" stroke-width="5" fill="none" stroke-linejoin="round">
+      <path d="M407 326L466 68L518 326M466 69V29M433 215H496M446 154H484M451 128H481M430 240L502 241M422 284H508"/>
+      <path d="M423 282L501 240L437 216L480 154L456 128L468 83L477 128L446 154L497 216L430 240L508 282" stroke-width="2.5"/>
+      <path d="M451 78H484M453 59H480M439 184H494M441 305L412 274M494 305L518 274"/>
+     </g>
+     <circle cx="466" cy="31" r="4.6" fill="#ff7049"/>
+     <g class="signal" fill="none" stroke="#ffca78" stroke-width="3">
+       <path d="M450 16Q437 31 450 46M482 16Q495 31 482 46"/><circle cx="466" cy="31" r="11"/>
+     </g>
+     <path d="M324 342L437 291L579 305V434L322 464Z" fill="#86443d"/>
+     <path d="M437 299L579 313V434L438 450Z" fill="#502d3b"/>
+     <path d="M290 357L355 273L506 261L598 315L443 330L369 291Z" fill="#18243c"/>
+     <path d="M287 347L350 268L510 254L598 309L440 319L370 280L301 352Z" fill="#ebced0"/>
+     <path d="M502 263V226H530V276Z" fill="#202539"/>
+     <path d="M496 222L535 219V233H496Z" fill="#ffe6cb"/>
+     <path d="M378 355H425V451L378 456ZM454 348H548V393H454ZM338 371H368V416H338Z" fill="#18243c"/>
+     <path d="M459 353H543V387H459ZM343 376H363V411H343ZM383 361H420V384H383Z" fill="#ffb053"/>
+     <g stroke="#4f2c3c" stroke-width="4"><path d="M481 351V390M501 351V390M523 351V390M352 377V411"/></g>
+     <path d="M326 462L444 445L592 430" stroke="#ffe7ce" stroke-width="6" fill="none"/>
+     <path d="M101 575L274 465L389 452L300 520L484 478L410 529L607 475V650H0Z" fill="#454673"/>
+     <path d="M0 622L155 528L369 456L305 515L383 503L267 578L575 461L621 454V650H0Z" fill="#1e3048"/>
+     <g class="walkway">
+       <path d="M381 448L210 533M429 442L345 531" stroke="#132133" stroke-width="2"/>
+       <g fill="#121e34" stroke="#121e34" stroke-width="4"><path d="M347 469V427M287 496V449M219 530V476M359 514V462"/></g>
+       <g class="bulbs" fill="#89809c"><circle cx="347" cy="427" r="6"/><circle cx="287" cy="449" r="7"/><circle cx="219" cy="476" r="8"/><circle cx="359" cy="462" r="7"/></g>
+     </g>
+     <g fill="#0c1e31">
+       <path d="M367 650L462 579L487 553L516 562L555 489L623 472V650ZM-30 650L69 560L116 599L225 557L307 626L425 650Z"/>
+       <path d="M562 602L601 481L577 488L609 412L570 450L598 366L580 394L613 271V620Z"/>
+     </g>
+     <g class="flurry" fill="#eff5f5" opacity=".7">${snow}</g>
+    </svg>`;
+  }
+  root.innerHTML =
+    (mountainBook
+      ? mountain()
+      : `<svg class="coast" viewBox="0 0 600 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
  <defs>
  <linearGradient id="evening" x2="0" y2="1"><stop stop-color="#142d4b"/><stop offset=".62" stop-color="#875c70"/><stop offset="1" stop-color="#ffbb82"/></linearGradient>
  <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#608096"/><stop offset="1" stop-color="#183448"/></linearGradient>
@@ -65,9 +177,12 @@ export function mountReader(root: HTMLElement, story: Story, sk = false, initial
  <path fill="#0c2231" d="M0 629l116-20 162-15 35-33 113-20 119-46 55-43v198H0Z"/>
  <g fill="none" stroke="#435e6c" stroke-width="2" stroke-linecap="round"><path d="M277 593l5-25m1 19 8-11m74-27-4-42m5 40 14-27m41 14-6-21m14 21 5-31m50 9 9-20m2 16 1-30m13 24 6-23m4 20 12-10"/></g>
  <g fill="#c67b5e"><circle cx="361" cy="507" r="4"/><circle cx="434" cy="503" r="3"/><circle cx="496" cy="478" r="4"/></g>
- </svg>
+ </svg>`) +
+    `
  <div class="paper"><nav>
- <button id="journal">${t('Denník', 'Journal')} · J</button><button id="large" aria-label="${t('Veľké písmo', 'Large text')}" aria-pressed="false">A+</button>
+ <button id="read-language" title="${t('Vymeniť jazyk', 'Swap language')} · T"></button>
+ <button id="read-both" title="P" aria-pressed="false">${t('Oba jazyky', 'Both texts')} · P</button>
+ <button id="journal">${t('Denník', 'Journal')} · J</button><button id="large" aria-label="A+ · ${t('Veľké písmo', 'Large text')}" aria-pressed="false">A+</button>
  <button id="motion"></button></nav>
  <article id="page" tabindex="-1"></article>
  <div class="reader-tools">
@@ -80,18 +195,30 @@ export function mountReader(root: HTMLElement, story: Story, sk = false, initial
  <small class="commands-hint">${t('1–6 voľba   ·   B záložka   ·   L načítať   ·   R odznova', '1–6 choose   ·   B bookmark   ·   L restore   ·   R restart')}</small>
  </div>`;
   const page = select('#page');
+  select('#read-language').hidden = select('#read-both').hidden = !translated;
   const node = (type: string, value: string) => {
     const el = document.createElement(type);
     el.textContent = value;
     page.append(el);
     return el;
   };
-  const option = (number: string, title: string, action: () => void) => {
+  const option = (number: string, title: string, action: () => void, translation?: string) => {
     const button = node('button', '');
     button.className = 'pick';
     const badge = document.createElement('span');
     badge.textContent = number;
-    button.append(badge, document.createTextNode(title));
+    const main = document.createElement('span');
+    main.lang = locale;
+    main.textContent = title;
+    main.className = 'pick-text';
+    button.append(badge, main);
+    if (translation) {
+      const twin = document.createElement('span');
+      twin.lang = other();
+      twin.textContent = translation;
+      twin.className = 'pick-twin';
+      button.append(twin);
+    }
     button.onclick = action;
   };
 
@@ -107,9 +234,17 @@ export function mountReader(root: HTMLElement, story: Story, sk = false, initial
       : t('Zastaviť pohyb', 'Pause motion');
   };
   function render(focus = true) {
+    heading?.(story.title, locale);
     const state = trail.at(-1)!,
       current = scene(state.at);
     root.classList.toggle('illuminated', state.flags.includes('light'));
+    root.classList.toggle('together', parallel);
+    select('#read-language').textContent = other().toUpperCase() + ' · T';
+    select('#read-language').setAttribute(
+      'aria-label',
+      other().toUpperCase() + ' · T · ' + t('Vymeniť jazyk', 'Swap language')
+    );
+    select('#read-both').setAttribute('aria-pressed', String(parallel));
     select('#journal').textContent = journal
       ? t('Čítať · Esc', 'Read · Esc')
       : t('Denník · J', 'Journal · J');
@@ -117,8 +252,19 @@ export function mountReader(root: HTMLElement, story: Story, sk = false, initial
     (select('#back') as HTMLButtonElement).disabled = !journal && trail.length === 1;
     markerStatus();
     page.replaceChildren();
-    node('small', story.title + '   /   ' + String(trail.length).padStart(2, '0'));
-    node('h2', journal ? t('Denník', 'Journal') : current.title);
+    const opposite = translated?.nodes.find((n) => n.id === current.id);
+    node(
+      'small',
+      (translated ? locale.toUpperCase() + '   ·   ' : '') +
+        story.title +
+        '   /   ' +
+        String(trail.length).padStart(2, '0')
+    ).lang = locale;
+    node('h2', journal ? t('Denník', 'Journal') : current.title).lang = journal
+      ? sk
+        ? 'sk'
+        : 'en'
+      : locale;
     if (journal) {
       node(
         'p',
@@ -150,19 +296,40 @@ export function mountReader(root: HTMLElement, story: Story, sk = false, initial
           render();
         });
     } else {
-      if (current.text) node('p', current.text);
+      if (current.text) node('p', current.text).lang = locale;
+      if (parallel && opposite) {
+        const note = node('div', '');
+        note.className = 'opposite';
+        note.lang = other();
+        const title = document.createElement('h3');
+        title.textContent = other().toUpperCase() + '   ·   ' + opposite.title;
+        note.append(title);
+        if (opposite.text) {
+          const prose = document.createElement('p');
+          prose.textContent = opposite.text;
+          note.append(prose);
+        }
+      }
       if (state.flags.length)
         node(
           'div',
           t('Predmety', 'Inventory') + '    /    ' + state.flags.join('  ·  ')
         ).className = 'inventory';
       const choices = current.choices.filter((c) => !c.require || state.flags.includes(c.require));
+      const twinChoices = parallel
+        ? opposite?.choices.filter((c) => !c.require || state.flags.includes(c.require))
+        : undefined;
       choices.forEach((c, i) =>
-        option(String(i + 1), c.label, () => {
-          const flags = c.give ? [...new Set([...state.flags, c.give])].sort() : [...state.flags];
-          trail.push({ at: c.to, flags });
-          render();
-        })
+        option(
+          String(i + 1),
+          c.label,
+          () => {
+            const flags = c.give ? [...new Set([...state.flags, c.give])].sort() : [...state.flags];
+            trail.push({ at: c.to, flags });
+            render();
+          },
+          twinChoices?.[i].label
+        )
       );
       if (!choices.length)
         node(
@@ -181,10 +348,27 @@ export function mountReader(root: HTMLElement, story: Story, sk = false, initial
       if (area.top < 0 || area.top > innerHeight * 0.65) page.scrollIntoView({ block: 'start' });
     }
   }
+  select('#read-language').onclick = () => {
+    if (!translated) return;
+    const previous = story;
+    story = translated;
+    translated = previous;
+    locale = other();
+    render(false);
+  };
+  select('#read-both').onclick = () => {
+    if (!translated) return;
+    parallel = !parallel;
+    render(false);
+  };
   select('#large').onclick = () => {
     const large = root.classList.toggle('large');
     select('#large').textContent = large ? 'A−' : 'A+';
     select('#large').setAttribute('aria-pressed', String(large));
+    select('#large').setAttribute(
+      'aria-label',
+      (large ? 'A−' : 'A+') + ' · ' + t('Veľké písmo', 'Large text')
+    );
   };
   select('#motion').onclick = () => {
     root.classList.toggle('still');
@@ -236,6 +420,10 @@ export function mountReader(root: HTMLElement, story: Story, sk = false, initial
       '-': '#large',
       '=': '#large',
     };
+    if (translated) {
+      lookup.t = '#read-language';
+      lookup.p = '#read-both';
+    }
     const key = event.key.toLowerCase();
     if (key === 'escape' && journal) lookup.escape = '#journal';
     const chosen = lookup[key]
@@ -274,7 +462,7 @@ export const readerLayout = `
 .harbor #page p{font:400 21px/1.58 Lora,Georgia,serif;color:#f3eee1;white-space:pre-wrap;margin:0 0 24px}
 .harbor #page .pick{display:grid;grid-template-columns:minmax(30px,max-content) minmax(0,1fr);align-items:center;gap:9px;width:100%;text-align:left;font-size:19px;font-weight:500;line-height:1.44;padding:13px 15px;background:#1a3b4e;margin:11px 0;overflow-wrap:anywhere}
 .harbor #page .pick:hover{background:#234e62}
-.harbor #page .pick span{color:#ffcd84;font-size:16px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.harbor #page .pick span:first-child{color:#ffcd84;font-size:16px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .harbor .inventory{margin:-6px 0 18px;font-size:15px;text-transform:none;letter-spacing:0}
 .harbor #mark-label:not(:empty){font-size:15px;margin-top:12px;color:#ffce84}
 .harbor .commands-hint{display:block;font-size:14px;line-height:1.6;margin-top:14px;color:#b1c5d3}
@@ -295,9 +483,9 @@ export const readerLayout = `
 }
 @media(max-width:690px){
  .harbor{min-height:0}
- .harbor .coast{width:100%;height:auto;top:auto;bottom:-12vw}
- .harbor:after{background:linear-gradient(180deg,#0b1c29 calc(100% - 90vw),transparent calc(100% - 55vw))}
- .harbor .paper{width:100%;padding:18px 5% 82vw}
+ .harbor .coast{width:100%;height:min(47vw,240px);top:0;bottom:auto;mask-image:linear-gradient(#000 84%,transparent 100%)}
+ .harbor:after{background:none}
+ .harbor .paper{width:100%}
  .harbor nav,.harbor .reader-tools{gap:6px}
  .harbor button{font-size:14px;min-height:44px}
  .harbor #page{margin:24px 0 17px}
@@ -307,4 +495,65 @@ export const readerLayout = `
  .harbor .commands-hint{display:none}
 }
 @media(max-width:387px){.harbor .reader-tools{display:grid;grid-template-columns:1fr 1fr}}
+
+.harbor [hidden]{display:none!important}
+.harbor .pick-text{white-space:pre-wrap}
+.harbor #page .pick-twin{grid-column:2;font:400 .94em/1.36 Lora,Georgia,serif;color:#ffddaa;white-space:pre-wrap}
+.harbor .opposite{padding:0 0 0 16px;border-left:2px solid #e8aa73;margin:0 0 22px}
+.harbor .opposite h3{margin:0 0 7px;font:600 16px/1.38 Figtree,"Segoe UI",sans-serif;color:#ffd69d}
+.harbor #page .opposite p{font-size:19px;color:#ffe1b9}
+.harbor.large #page .opposite p{font-size:25px}
+.harbor nav button{font-size:14px;padding:8px 11px}
+.harbor nav button#read-language{color:#ffdc95;border-color:#bf9768}
+.harbor .paper{padding-left:clamp(20px,4.2vw,72px);padding-top:27px}
+.harbor #page{margin-top:32px}
+.harbor.together #page{margin-top:22px}
+.harbor.together #page h2{font-size:clamp(33px,3.8vw,50px)}
+.harbor.together #page p{margin:0 0 16px}
+.harbor.together #page .pick{gap:4px 10px;padding-block:9px}
+.harbor .pick{border-radius:0 4px 4px 0!important}
+.harbor .pick::before{display:none}
+.harbor.station{background:#131e30}
+.harbor.station::after{background:linear-gradient(90deg,#131e30 47%,transparent 65%),linear-gradient(0deg,#131e30,transparent 11%)}
+.harbor.station #page small,.harbor.station .inventory,.harbor.station .opposite h3,.harbor.station #mark-label,.harbor.station #page .pick span:first-child,.harbor.station strong{color:#90e8d2}
+.harbor.station #page .pick{background:#203447;border-color:#476278;border-left:3px solid #6ed8bc}
+.harbor.station #page .pick:hover,.harbor.station button[aria-pressed=true]{background:#295762;color:#fff4d8}
+.harbor.station .opposite{border-color:#86e6cf}
+.harbor.station .signal{opacity:0}
+.harbor.station.illuminated .signal{opacity:1}
+.harbor.station.illuminated .bulbs{fill:#fff29c}
+.harbor.station:not(.still) .car{animation:cable 11s ease-in-out infinite alternate}
+.harbor.station:not(.still) .aurora{animation:curtain 8s ease-in-out infinite alternate}
+.harbor.station:not(.still) .flurry{animation:drift 7s linear infinite}
+.harbor.station.illuminated:not(.still) .signal{animation:relay 2.8s ease-in-out infinite alternate}
+@keyframes cable{from{transform:translate(12px,-4.5px)}to{transform:translate(117px,-44px)}}
+@keyframes curtain{to{opacity:.55;transform:translate(-12px,-21px)}}
+@keyframes drift{from{transform:translate(0,-54px);opacity:0}25%,75%{opacity:.74}to{transform:translate(-42px,81px);opacity:0}}
+@keyframes relay{from{opacity:.2}to{opacity:.96}}
+@media(max-width:980px){
+ .harbor .paper{padding-top:20px}
+ .harbor #page{margin-top:22px}
+ .harbor .paper nav{gap:6px}
+ .harbor button{font-size:14px}
+ .harbor nav button{padding-inline:8px}
+ .harbor #page .opposite p{font-size:18px}
+ .harbor.large #page .opposite p{font-size:24px}
+}
+@media(min-width:691px){
+ .harbor .coast{position:absolute;top:0;max-height:850px;object-fit:cover}
+ .harbor.together .coast{height:min(820px,100%);mask-image:linear-gradient(to bottom,#000 78%,transparent 100%)}
+}
+@media(min-width:691px) and (max-width:820px){
+ .harbor.station::after{background:linear-gradient(90deg,#131e30 51%,transparent 68%)}
+}
+@media(max-width:690px){
+ .harbor .paper{padding:calc(min(47vw,240px) + 10px) 5% 24px}
+ .harbor.station::after{background:none}
+ .harbor.together #page h2{font-size:32px}
+ .harbor.large #page h2{font-size:42px}
+ .harbor .opposite{padding-left:12px}
+ .harbor .paper nav{display:grid;grid-template-columns: minmax(0,1fr) 44px minmax(0,1.3fr)}
+ .harbor .paper nav button{min-height:44px;padding-inline:5px}
+ .harbor .paper nav #read-both{grid-column:2/-1}
+}
 `;

@@ -1,3 +1,4 @@
+import { compatible } from './edition.ts';
 import { mountReader, readerLayout } from './reader.ts';
 export type Choice = { label: string; to: string; require: string; give: string };
 export type Scene = { id: string; title: string; text: string; choices: Choice[] };
@@ -253,17 +254,29 @@ export function routeReport(story: Story, sk = false) {
   }
   return lines.join('\n') + '\n';
 }
-export function standalone(source: Story, sk = false) {
-  const data = JSON.stringify(normalize(source))
-    .replaceAll('<', '\\u003c')
-    .replaceAll('>', '\\u003e')
-    .replaceAll('&', '\\u0026');
+export function standalone(
+  source: Story,
+  sk = false,
+  translation: Story | null = null,
+  language: 'sk' | 'en' = sk ? 'sk' : 'en'
+) {
+  const encode = (story: Story | null) =>
+    JSON.stringify(story)
+      .replaceAll('<', '\\u003c')
+      .replaceAll('>', '\\u003e')
+      .replaceAll('&', '\\u0026');
+  const book = normalize(source);
+  const partner = translation ? normalize(translation) : null;
+  if (partner && !compatible(book, partner)) throw Error('structure');
+  const languageLabel = language === 'sk' ? 'sk' : 'en';
   return `<!doctype html><html lang="${sk ? 'sk' : 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ink Trail</title>
 <style>body{margin:0;background:#0b1c29}${readerLayout}</style></head>
 <body><main id="reader"></main>
-<script type="application/json" id="story">${data}</script>
+<script type="application/json" id="story">${encode(book)}</script>
+<script type="application/json" id="edition">${encode(partner)}</script>
 <script>
 const data=JSON.parse(document.getElementById('story').textContent);document.title=data.title;
-(${mountReader.toString()})(document.getElementById('reader'),data,${sk});
+const partner=JSON.parse(document.getElementById('edition').textContent);
+(${mountReader.toString()})(document.getElementById('reader'),data,${sk},[],partner,false,'${languageLabel}');
 </script></body></html>`;
 }

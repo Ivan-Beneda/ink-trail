@@ -1,8 +1,8 @@
 {
   "name": "ink-trail",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "Write a branching story, test every ending and play it on the web or in Godot.",
+  "description": "Write, translate and rehearse branching stories in the browser or play both editions in Godot.",
   "homepage": "https://ivan-beneda.vezen.chatgpt.site/?p=ink-trail",
   "repository": "github:Ivan-Beneda/ink-trail",
   "type": "module",

@@ -1,7 +1,13 @@
 extends Control
 
 const Story = preload("res://story.gd")
+const Station = preload("res://signal.gd")
+var station = Station.new()
 var book = Story.new()
+var translation = null
+var supplied := false
+var swapped := false
+var parallel := false
 var sk := false
 var scroll := ScrollContainer.new()
 var page := VBoxContainer.new()
@@ -20,6 +26,7 @@ var motion := true
 var elapsed := 0.0
 const IVORY := Color("#fff1d2")
 const GOLD := Color("#ffcd84")
+const MINT := Color("#90e8d2")
 const PALE := Color("#cfdfed")
 
 func _ready() -> void:
@@ -29,18 +36,28 @@ func _ready() -> void:
 	Engine.max_fps = 60
 	var args := OS.get_cmdline_user_args()
 	sk = args.has("--sk")
-	var path := "res://story-sk.json" if sk else "res://story-en.json"
+	var path := ""
+	var second := ""
+	var has_path := false
+	var has_second := false
 	for arg in args:
 		if arg.begins_with("--story="):
 			path = arg.trim_prefix("--story=")
+			has_path = true
+		if arg.begins_with("--translation="):
+			second = arg.trim_prefix("--translation=")
+			has_second = true
+	add_child(station)
+	station.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	station.visible = false
 	add_child(toolbar)
 	toolbar.position = Vector2(0,14)
-	toolbar.add_theme_constant_override("separation", 13)
+	toolbar.add_theme_constant_override("separation", 9)
 	add_child(error_dialog)
-	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
+	file_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILES
 	file_dialog.access = FileDialog.ACCESS_FILESYSTEM
 	file_dialog.filters = PackedStringArray(["*.json ; Ink Trail"])
-	file_dialog.file_selected.connect(open_book)
+	file_dialog.files_selected.connect(drop_files)
 	add_child(file_dialog)
 	get_window().files_dropped.connect(drop_files)
 	add_child(scroll)
@@ -48,14 +65,23 @@ func _ready() -> void:
 	scroll.follow_focus = true
 	scroll.add_child(page)
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	page.add_theme_constant_override("separation", 16)
+	page.add_theme_constant_override("separation", 13)
 	resized.connect(place)
 	place()
-	if not open_book(path):
-		if args.has("--check"):
+	var loaded := false
+	if has_path and not (has_second and second.is_empty()):
+		loaded = open_book(path, second)
+	elif not has_path and not has_second:
+		loaded = open_sample(args.has("--signal"))
+	else:
+		load_error("K prekladu otvor aj zdrojový súbor." if sk else "Open the source file with its translation.")
+	if not loaded:
+		if args.has("--check") or not open_sample(false):
 			get_tree().quit(1)
 			return
-		open_book("res://story-en.json")
+	if args.has("--swap") and translation != null:
+		switch_language()
+	parallel = args.has("--parallel") and translation != null
 	for arg in args:
 		if arg.begins_with("--route="):
 			if not book.replay(arg.trim_prefix("--route=")):
@@ -70,10 +96,11 @@ func _ready() -> void:
 	if args.has("--check"):
 		await get_tree().process_frame
 		await get_tree().process_frame
-		if page.get_child_count() < 4 or toolbar.size.x > size.x - toolbar.position.x or toolbar.get_child(1).size.x < 80:
+		if page.get_child_count() < 3 or toolbar.size.x > size.x - toolbar.position.x or toolbar.get_child(1).size.x < 80 or page.size.x > scroll.size.x + 1:
+			printerr("Overflow: ", size, " toolbar ", toolbar.size, " page ", page.size, " scroll ", scroll.size)
 			get_tree().quit(2)
 			return
-		print("Reader ready: ", book.title, " / ", book.current().title)
+		print("Reader ready: ", reading().title, " / ", reading().chapters[book.current().id].title, " / pair ", translation != null, " / together ", parallel)
 		if args.has("--sample-test"):
 			book.restart()
 			for idx in [1,0,0]:
@@ -96,31 +123,106 @@ func _ready() -> void:
 				get_tree().quit(7)
 				return
 			print("Marker and journal verified")
+		if args.has("--pair-test"):
+			if translation == null or book.first != "s21":
+				get_tree().quit(8)
+				return
+			restart()
+			# Send input through the same key handler as a physical keyboard.
+			for code in [KEY_2, KEY_1, KEY_B, KEY_R, KEY_T, KEY_P, KEY_L]:
+				var key := InputEventKey.new()
+				key.pressed = true
+				key.keycode = code
+				_unhandled_key_input(key)
+			if not swapped or not parallel or book.current().id != "s27" or not book.history.back().flags.has("light"):
+				get_tree().quit(9)
+				return
+			await get_tree().process_frame
+			await get_tree().process_frame
+			if page.get_child(1).text != translation.chapters.s27.title or page.get_child(4).text != book.chapters.s27.text:
+				get_tree().quit(10)
+				return
+			toggle_journal()
+			rewind(0)
+			if journal or not book.history.back().flags.is_empty() or book.current().id != "s21":
+				get_tree().quit(11)
+				return
+			print("Both editions, inventory, bookmark and journal verified")
 		get_tree().quit()
 
-func open_book(path: String) -> bool:
-	if path.get_extension().to_lower() != "json" or not book.load_story(path):
-		error_dialog.dialog_text = "Neplatný súbor Ink Trail." if sk else "Invalid Ink Trail file."
+func load_error(message: String) -> bool:
+	if not OS.get_cmdline_user_args().has("--check"):
+		error_dialog.dialog_text = message
 		error_dialog.popup_centered()
-		return false
+	return false
+
+func open_book(path: String, second: String = "", custom: bool = true) -> bool:
+	# Validate both editions in isolation. Keep the current passage and
+	# bookmark if the second file is malformed or branches differently.
+	var fresh = Story.new()
+	if path.get_extension().to_lower() != "json" or not fresh.load_story(path):
+		return load_error("Neplatný súbor Ink Trail." if sk else "Invalid Ink Trail file.")
+	var partner = null
+	if not second.is_empty():
+		partner = Story.new()
+		if second.get_extension().to_lower() != "json" or not partner.load_story(second) or not fresh.matches(partner):
+			return load_error("Over druhý JSON. Scény, poradie volieb a podmienky sa musia zhodovať." if sk else "Check the second JSON. Scenes, choice order and rules must match.")
+	book = fresh
+	translation = partner
+	swapped = false
+	supplied = custom
+	station.visible = book.first == "s21" and book.chapters.has("s37")
+	parallel = parallel and translation != null
 	journal = false
 	refresh()
 	return true
 
+func open_sample(mountain: bool) -> bool:
+	var prefix := "res://story-signal-" if mountain else "res://story-"
+	var a := "sk" if sk else "en"
+	var b := "en" if sk else "sk"
+	return open_book(prefix + a + ".json", prefix + b + ".json", false)
+
+func next_sample() -> void:
+	open_sample(not station.visible and not supplied)
+
+func reading() -> Variant:
+	return translation if swapped else book
+
+func counterpart() -> Variant:
+	return book if swapped else translation
+
+func edition_name(primary: bool) -> String:
+	if supplied:
+		return "A" if primary != swapped else "B"
+	return "SK" if sk == primary else "EN"
+
 func switch_language() -> void:
 	sk = not sk
-	open_book("res://story-sk.json" if sk else "res://story-en.json")
+	if translation != null:
+		swapped = not swapped
+	refresh()
+
+func toggle_parallel() -> void:
+	if translation != null:
+		parallel = not parallel
+		refresh()
 
 func drop_files(files: PackedStringArray) -> void:
 	if files.size() == 1:
 		open_book(files[0])
+	elif files.size() == 2:
+		open_book(files[0], files[1])
+	else:
+		load_error("Otvor jeden príbeh alebo dve jazykové verzie." if sk else "Open one story or two matching editions.")
 
 func place() -> void:
-	var margin := minf(76.0, size.x * 0.063)
-	var width := minf(580.0, size.x * 0.48)
+	station.size = size
+	var margin := minf(68.0, size.x * 0.052)
+	var width := minf(638.0, size.x * 0.501)
 	toolbar.position.x = margin
-	scroll.position = Vector2(margin, 108.0)
-	scroll.size = Vector2(width, size.y - 144.0)
+	scroll.position = Vector2(margin, 98.0)
+	scroll.size = Vector2(width, size.y - 124.0)
 	page.custom_minimum_size.x = width - 18.0
 	queue_redraw()
 
@@ -131,7 +233,7 @@ func words(content: String, height: int, tint: Color, literary := false, wrap :=
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_font_override("font", serif if literary else ui)
 	label.add_theme_font_size_override("font_size", height)
-	label.add_theme_constant_override("line_spacing", 8)
+	label.add_theme_constant_override("line_spacing", 6)
 	label.add_theme_color_override("font_color", tint)
 	return label
 
@@ -140,20 +242,29 @@ func button(content: String, action: Callable, subtle: bool = false, hint: Strin
 	btn.text = content
 	btn.tooltip_text = hint
 	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER if subtle else HORIZONTAL_ALIGNMENT_LEFT
-	btn.custom_minimum_size.y = 42 if subtle else 58
+	btn.custom_minimum_size.y = 44 if subtle else 55
 	if not subtle:
 		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn.add_theme_font_override("font", ui)
-	btn.add_theme_font_size_override("font_size", 17 if subtle else (27 if large else 21))
+	btn.add_theme_font_size_override("font_size", 17 if subtle else (26 if large else 20))
 	for key in ["normal", "hover", "pressed", "focus", "disabled"]:
 		var panel := StyleBoxFlat.new()
 		panel.bg_color = Color("#152f40") if subtle else Color("#1b3c4d")
+		if station.visible:
+			panel.bg_color = Color("#172a40") if subtle else Color("#203447")
 		if key == "hover" or key == "pressed":
-			panel.bg_color = Color("#2f5368")
-		panel.set_content_margin_all(10 if subtle else 15)
-		panel.set_corner_radius_all(5)
+			panel.bg_color = Color("#285662") if station.visible else Color("#2f5368")
+		panel.set_content_margin_all(9 if subtle else 12)
+		panel.set_corner_radius_all(3 if subtle else 1)
 		panel.set_border_width_all(1)
-		panel.border_color = Color("#305266") if subtle else Color("#4b6b78")
+		panel.border_color = Color("#577389") if subtle else Color("#7090a0")
+		if not subtle:
+			panel.border_width_left = 4
+			panel.content_margin_left = 18
+			panel.border_color = Color("#6ed8bc") if station.visible else Color("#dda76b")
+			panel.border_width_bottom = 0
+			panel.border_width_top = 0
+			panel.border_width_right = 0
 		if key == "focus":
 			panel.bg_color = Color.TRANSPARENT
 			panel.set_border_width_all(2)
@@ -181,21 +292,41 @@ func reset_panel(panel: Container) -> void:
 	panel.reset_size()
 
 func refresh() -> void:
-	var keep_focus := page.is_ancestor_of(get_viewport().gui_get_focus_owner()) if get_viewport().gui_get_focus_owner() != null else false
+	var focus = get_viewport().gui_get_focus_owner()
+	var tool_index := focus.get_index() if focus != null and focus.get_parent() == toolbar else -1
+	var in_story := focus != null and page.is_ancestor_of(focus)
+	var primary: Variant = reading()
+	var alternate: Variant = counterpart()
+	var accent := MINT if station.visible else GOLD
+	station.set_lights(book.history.back().flags.has("light"))
 	reset_panel(toolbar)
 	toolbar.add_child(words("Ink Trail   /", 24, IVORY, true, false))
-	toolbar.add_child(button("Otvoriť JSON" if sk else "Open JSON", func(): file_dialog.popup_centered_ratio(0.7), true))
-	toolbar.add_child(button("English story" if sk else "Slovenský príbeh", switch_language, true))
-	toolbar.add_child(button(("Čítať" if sk else "Read") if journal else ("Denník" if sk else "Journal") + "  J", toggle_journal, true))
+	file_dialog.title = "Jeden alebo dva súbory JSON" if sk else "One or two JSON files"
+	toolbar.add_child(button("Otvoriť JSON" if sk else "Open JSON", func(): file_dialog.popup_centered_ratio(0.7), true, file_dialog.title))
+	var next := "Posledný prívoz" if sk else "The Last Ferry"
+	if not supplied and not station.visible:
+		next = "Jedenásť minút" if sk else "Eleven Minutes"
+	toolbar.add_child(button(next + "   N", next_sample, true, "Nová kniha, od začiatku" if sk else "Start a new book"))
+	var other := edition_name(false) if alternate != null else ("UI · EN" if sk else "UI · SK")
+	var change := "Jazyk textu a ovládania" if sk else "Story and interface language"
+	toolbar.add_child(button(other + "   T", switch_language, true, change if alternate != null else "UI"))
+	if alternate != null:
+		var pair := ("Jeden text" if sk else "One text") if parallel else ("Oba texty" if sk else "Both texts")
+		toolbar.add_child(button(pair + "   P", toggle_parallel, true, "Čítať obe verzie" if sk else "Read both editions"))
+	var mode := ("Čítať" if sk else "Read") if journal else ("Denník" if sk else "Journal")
+	toolbar.add_child(button(mode + "   J", toggle_journal, true))
 	toolbar.add_child(button("A−" if large else "A+", toggle_type, true, "Veľkosť písma" if sk else "Text size"))
 	var still := "Zastaviť pohyb" if sk else "Pause motion"
 	var animate := "Spustiť pohyb" if sk else "Resume motion"
 	toolbar.add_child(button(still if motion else animate, toggle_motion, true, "M"))
 	reset_panel(page)
-	var current: Dictionary = book.current()
 	var state: Dictionary = book.history.back()
+	var current: Dictionary = primary.chapters[state.at]
 	var number := "%02d" % book.history.size()
-	page.add_child(words(book.title.to_upper() + "     /     " + number, 17, GOLD))
+	var tag_name := (edition_name(true) + "   ·   ") if alternate != null else ""
+	var heading := words(tag_name + primary.title.to_upper() + "     /     " + number, 16, accent)
+	heading.focus_mode = Control.FOCUS_CLICK
+	page.add_child(heading)
 	if journal:
 		page.add_child(words("Denník" if sk else "Journal", 48, IVORY, true))
 		page.add_child(words("Výberom kroku sa vrátiš k jeho rozhodnutiam a predmetom." if sk else "Choose a step to return to its decisions and inventory.", 20, PALE))
@@ -209,17 +340,26 @@ func refresh() -> void:
 		for i in range(book.history.size()-1-offset, maxi(-1,book.history.size()-49-offset), -1):
 			var entry: Dictionary = book.history[i]
 			var tag := "   ·   " + ", ".join(entry.flags.keys()) if entry.flags.size() else ""
-			page.add_child(button("%02d    " % (i+1) + book.chapters[entry.at].title + tag, rewind.bind(i)))
+			page.add_child(button("%02d    " % (i+1) + primary.chapters[entry.at].title + tag, rewind.bind(i)))
 	else:
-		page.add_child(words(current.title, 60 if large else 52, IVORY, true))
+		page.add_child(words(current.title, 57 if large else 46, IVORY, true))
 		if current.text != "":
-			page.add_child(words(current.text, 31 if large else 24, Color("#f0eee3"), true))
+			page.add_child(words(current.text, 31 if large else 23, Color("#f0eee3"), true))
+		if parallel:
+			var other_chapter: Dictionary = alternate.chapters[state.at]
+			page.add_child(words(edition_name(false) + "   ·   " + other_chapter.title, 19, accent))
+			if not other_chapter.text.is_empty():
+				page.add_child(words(other_chapter.text, 27 if large else 21, Color("#ffdfae"), true))
 		if state.flags.size():
 			var items := "Predmety" if sk else "Inventory"
-			page.add_child(words(items + "     /     " + "   ·   ".join(state.flags.keys()), 18, GOLD))
-		var options: Array = book.choices()
+			page.add_child(words(items + "     /     " + "   ·   ".join(state.flags.keys()), 18, accent))
+		var options := book.choices_in(primary)
+		var other_options: Array = book.choices_in(alternate) if parallel else []
 		for i in options.size():
-			page.add_child(button(str(i+1) + "     " + options[i].label, choose.bind(i)))
+			var label: String = str(i+1) + "     " + options[i].label
+			if parallel:
+				label += "\n       " + other_options[i].label
+			page.add_child(button(label, choose.bind(i)))
 		if options.is_empty():
 			var end := "KONIEC" if sk else "THE END"
 			var locked := "Žiadna voľba nie je dostupná. Vráť sa o krok." if sk else "All choices are locked. Try an earlier step."
@@ -228,21 +368,20 @@ func refresh() -> void:
 		var prev := button("Späť" if sk else "Back", back, true, "Backspace")
 		prev.disabled = book.history.size() == 1
 		nav.add_child(prev)
-		nav.add_child(button("Od začiatku" if sk else "Restart", restart, true, "R"))
+		nav.add_child(button("Odznova" if sk else "Restart", restart, true, "R"))
 		nav.add_child(button("Uložiť záložku" if sk else "Set bookmark", mark_here, true, "B"))
 		var read := button("Na záložku" if sk else "Go to bookmark", open_marker, true, "L")
 		read.disabled = book.marker.is_empty()
 		nav.add_child(read)
 		if not book.marker.is_empty():
-			var name: String = book.chapters[book.marker.back().at].title
-			page.add_child(words(("Záložka do zatvorenia" if sk else "Session bookmark") + "     /     " + name, 16, GOLD))
+			var marker_name: String = primary.chapters[book.marker.back().at].title
+			page.add_child(words(("Záložka do zatvorenia" if sk else "Session bookmark") + "     /     " + marker_name, 16, accent))
 		else:
 			page.add_child(words("1–6   voľba      Backspace   späť      R   odznova" if sk else "1–6   choose      Backspace   back      R   restart", 16, Color("#aac0cf")))
-	if keep_focus:
-		for item in page.find_children("*", "Button", true, false):
-			if not item.disabled:
-				item.grab_focus()
-				break
+	if tool_index >= 1 and tool_index < toolbar.get_child_count():
+		toolbar.get_child(tool_index).grab_focus()
+	elif in_story:
+		heading.grab_focus()
 	scroll.scroll_vertical = 0
 	queue_redraw()
 
@@ -294,7 +433,11 @@ func restart() -> void:
 	refresh()
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if file_dialog.visible or error_dialog.visible:
+		return
 	if event is InputEventKey and event.pressed and not event.echo and not book.history.is_empty():
+		if event.ctrl_pressed or event.meta_pressed or event.alt_pressed:
+			return
 		if event.keycode >= KEY_1 and event.keycode <= KEY_6:
 			choose(event.keycode - KEY_1)
 		elif event.keycode == KEY_BACKSPACE:
@@ -307,6 +450,16 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			mark_here()
 		elif event.keycode == KEY_L:
 			open_marker()
+		elif event.keycode == KEY_T:
+			switch_language()
+		elif event.keycode == KEY_P:
+			toggle_parallel()
+		elif event.keycode == KEY_N:
+			next_sample()
+		elif event.keycode == KEY_PAGEUP:
+			scroll.scroll_vertical -= int(scroll.size.y * 0.85)
+		elif event.keycode == KEY_PAGEDOWN:
+			scroll.scroll_vertical += int(scroll.size.y * 0.85)
 		elif event.keycode == KEY_M:
 			toggle_motion()
 		elif event.keycode in [KEY_EQUAL, KEY_PLUS, KEY_MINUS] or event.keycode == KEY_KP_ADD:
@@ -316,7 +469,10 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	if motion:
 		clock += delta
-		queue_redraw()
+		if station.visible:
+			station.advance(clock)
+		else:
+			queue_redraw()
 	if not captured and elapsed > 0.7:
 		captured = true
 		for arg in OS.get_cmdline_user_args():
@@ -332,6 +488,8 @@ func polygon(vertices: Array, tint: String) -> void:
 	draw_colored_polygon(PackedVector2Array(vertices), Color(tint))
 
 func _draw() -> void:
+	if station.visible:
+		return
 	var w := size.x
 	var h := size.y
 	var horizon := h * 0.667

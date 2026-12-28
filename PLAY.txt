@@ -1,34 +1,62 @@
-INK TRAIL 1.1.0   /   THE LAST FERRY   /   GODOT 4.7.2
-Windows x64
+INK TRAIL 1.2.0   /   WINDOWS x64   /   GODOT 4.7.2
+The Last Ferry  ·  Eleven Minutes  /  Posledný prívoz  ·  Jedenásť minút
 
 SK
 Rozbaľ archív. InkTrail.exe a InkTrail.pck musia zostať v tom istom priečinku.
-Spusti InkTrail.exe a hore vyber Slovenský príbeh.
-Voľby majú čísla 1 až 6. Backspace vráti krok aj získané predmety.
-Kláves R začne príbeh odznova. Zmena jazykovej ukážky tiež začne novú hru.
-J otvorí denník. Zvoľ skorší krok alebo zavri denník cez Esc.
-B nastaví dočasnú záložku. L obnoví aj jej históriu a predmety.
-Záložka prežije reštart príbehu cez R, otvorenie súboru alebo zmena jazyka ju zruší.
-A+ zväčší text, M pozastaví pohyb na pozadí.
-Načítaj JSON z webového editora cez Otvoriť JSON alebo potiahni súbor do okna.
-Program je nepodpísaný. Pracuje lokálne a po zatvorení neukladá priebeh.
+Spusti InkTrail.exe. T prepne ukážku aj ovládanie do slovenčiny.
+N otvorí druhú knihu od začiatku. P ukáže obe verzie naraz.
+Vyskúšaj príbeh Jedenásť minút. Cez 2 a 1 rozsvieť nástupište.
+Stlač B, potom R. Klávesom L sa vráť k lampám aj so všetkými predmetmi.
+Kláves T zmení jazyk bez straty miesta, histórie alebo záložky.
+
+1 až 6    vybrať dostupnú možnosť
+Backspace vrátiť krok aj pôvodné predmety
+R         od začiatku tejto knihy
+J         denník s návratom k skoršiemu kroku, Esc ho zatvorí
+B / L     nastaviť alebo obnoviť jednu dočasnú záložku
++ / −     prepnúť veľkosť písma
+M         pozastaviť alebo spustiť pohyb
+Page Up / Page Down    posunúť dlhší text
+
+Cez Otvoriť JSON vyber jeden súbor alebo dva preklady toho istého príbehu.
+Súbory môžeš aj potiahnuť na okno. Pri dvoch súboroch T strieda text A a B.
+Ak si otvoril iba jeden JSON, T mení iba jazyk ovládania.
+Scény, poradie volieb, podmienky a získané príznaky musia byť rovnaké.
+Neplatná dvojica zachová otvorený príbeh. Záložka prežije reštart cez R.
+Pri otvorení inej knihy alebo zatvorení programu priebeh aj záložka zaniknú.
 
 EN
 Extract both InkTrail.exe and InkTrail.pck to the same folder and run the EXE.
-Click a choice or use 1–6. Backspace returns to the previous scene and rolls
-back the inventory. R restarts the story. Switching samples resets the run.
-Press J for the journal. Select a step to rewind or press Esc to close it.
-B sets a session bookmark. L restores its full history and inventory.
-The bookmark survives R. Opening another file or changing samples resets it.
-Use A+ to enlarge text or press M to pause the moving background.
-Use Open JSON or drop a story.json file exported from the web editor.
-The player is unsigned. It runs locally and keeps no progress between launches.
+Press N to open Eleven Minutes. Choose 2 then 1 to switch on the platform lights.
+Press B and restart with R. L returns to the lamps with your inventory intact.
+T swaps the bundled story and interface language without losing your place.
+P shows both editions together. N opens a different book from the beginning.
 
-Skúšobná trasa / Test route
+1–6       choose an available option
+Backspace go back and restore the earlier inventory
+R         restart this book
+J         journal with rewind, Esc closes it
+B / L     set or restore one temporary bookmark
++ / −     toggle text size
+M         pause or resume animation
+Page Up / Page Down    scroll through longer text
+
+Open JSON accepts one or two files exported from the web editor. You can also
+drop the files together. T swaps editions A and B. With one custom JSON file,
+T changes the interface only. Matching scene IDs, choice order, conditions and
+grants are required. Invalid pairs leave the open book untouched.
+A bookmark survives a restart with R. Opening another book or closing the app
+clears the session, including history, inventory and bookmark.
+
+Príklady / Examples
 InkTrail.exe -- --sk --route=2,1,1
-InkTrail.exe -- --story="C:\Books\story.json" --route=1,2
-Čísla zodpovedajú dostupným voľbám na obrazovke.
+InkTrail.exe -- --signal --parallel --route=2,1
+InkTrail.exe -- --story="C:\Books\story.json" --translation="C:\Books\story-sk.json" --parallel
+
+Čísla na trase zodpovedajú dostupným voľbám na obrazovke.
 Numbers identify visible choices after checking inventory.
+Program je nepodpísaný. Pracuje lokálne a neukladá priebeh na disk.
+The player is unsigned. It runs locally and keeps no progress between launches.
 
 Editor  https://ivan-beneda.vezen.chatgpt.site/?p=ink-trail
 Source  https://github.com/Ivan-Beneda/ink-trail

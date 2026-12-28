@@ -1,0 +1,312 @@
+{
+  "title": "Eleven Minutes",
+  "start": "s21",
+  "nodes": [
+    {
+      "id": "s21",
+      "title": "Last shift",
+      "text": "The ridge transmitter goes silent at midnight. I’m packing the cups when my sister’s voice comes over the speaker. “Mila, hold the last car. I’m on my way.”\n\nIda is two rooms away, cutting her retirement cake.",
+      "choices": [
+        {
+          "label": "Open the dispatch ledger",
+          "to": "s22",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Go out to the platform",
+          "to": "s23",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Answer the call",
+          "to": "s24",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s22",
+      "title": "Two signatures",
+      "text": "Two blue carbon copies of the same departure slip fall out. One has my signature. The other says HOLD in block capitals. Both are in my handwriting.",
+      "choices": [
+        {
+          "label": "Take the copies to the archive",
+          "to": "s25",
+          "give": "ledger",
+          "require": ""
+        },
+        {
+          "label": "Check the times against the clock",
+          "to": "s26",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s23",
+      "title": "Under the empty cable",
+      "text": "A rectangle of light rests on the snow. No car has stopped here in forty years. Still, someone is wiping mist from the inside of a window.",
+      "choices": [
+        {
+          "label": "Switch on the platform lamps",
+          "to": "s27",
+          "give": "light",
+          "require": ""
+        },
+        {
+          "label": "Lift the brass plate from the snow",
+          "to": "s28",
+          "give": "plate",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s24",
+      "title": "Sound check",
+      "text": "“I can hear you.” My voice comes back a moment later, pitched higher than I remember. A spoon chimes against a glass. We had those in the old waiting room.",
+      "choices": [
+        {
+          "label": "Record a reply on the spare reel",
+          "to": "s26",
+          "give": "voice",
+          "require": ""
+        },
+        {
+          "label": "Look for the original recording",
+          "to": "s25",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s25",
+      "title": "Pine shelves",
+      "text": "Ida used nail varnish to mark the tapes. Red for storms. Green for tests. The box with today’s date has two tiny thumbprints on it.",
+      "choices": [
+        {
+          "label": "Thread the tape",
+          "to": "s29",
+          "give": "reel",
+          "require": ""
+        },
+        {
+          "label": "Go back to the platform",
+          "to": "s23",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Hold the two slips up to the lamp",
+          "to": "s30",
+          "give": "",
+          "require": "ledger"
+        }
+      ]
+    },
+    {
+      "id": "s26",
+      "title": "Eleven minutes",
+      "text": "The station clock is exactly eleven minutes slow. Dad used to tell us that was the length of the ride up here. That way, he said, we’d never miss a car.",
+      "choices": [
+        {
+          "label": "Say the departure time aloud",
+          "to": "s29",
+          "give": "voice",
+          "require": ""
+        },
+        {
+          "label": "Search the dispatch ledger",
+          "to": "s22",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Play Ida the recorded reply",
+          "to": "s31",
+          "give": "",
+          "require": "voice"
+        }
+      ]
+    },
+    {
+      "id": "s27",
+      "title": "Lamps in the mist",
+      "text": "One by one, the lamps light up to the last post. In its shadow a girl kneels to fasten her sister’s skate. The buckle that always sprang open.",
+      "choices": [
+        {
+          "label": "Call out to the girls",
+          "to": "s29",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Take the plate by the post",
+          "to": "s28",
+          "give": "plate",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s28",
+      "title": "Number six",
+      "text": "There are four scratches on the back of the plate. One for each time we rode up without a ticket. On the fifth, Dad caught us.",
+      "choices": [
+        {
+          "label": "Set the plate by the radio",
+          "to": "s29",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Show Ida the lit platform",
+          "to": "s31",
+          "give": "",
+          "require": "light"
+        },
+        {
+          "label": "Find out who was on duty",
+          "to": "s22",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s29",
+      "title": "The other voice",
+      "text": "A second sentence rises out of the static. “Mila, go this time. You need that train for your audition tomorrow.”\n\nI never went to music school. All these years I thought Ida had asked me to stay.",
+      "choices": [
+        {
+          "label": "Play the other side of the reel",
+          "to": "s30",
+          "give": "",
+          "require": "reel"
+        },
+        {
+          "label": "Compare my voice with Ida’s",
+          "to": "s31",
+          "give": "",
+          "require": "voice"
+        },
+        {
+          "label": "Take my sister a cup of tea",
+          "to": "s32",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s30",
+      "title": "What the paper left out",
+      "text": "Both messages were made on the same night, eleven minutes apart. The first was for me. The second was for the dispatcher, who had already taken the keys home.",
+      "choices": [
+        {
+          "label": "Relay the whole conversation to the hall",
+          "to": "s33",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Leave a private message for Ida",
+          "to": "s34",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Complete the missing line in the ledger",
+          "to": "s35",
+          "give": "",
+          "require": "ledger"
+        }
+      ]
+    },
+    {
+      "id": "s31",
+      "title": "Two little sisters",
+      "text": "Ida pulls up a chair. “Was that you calling from the valley?” We both remember swapping the name tags on our coats that night for a joke.",
+      "choices": [
+        {
+          "label": "Hang number six back in its place",
+          "to": "s35",
+          "give": "",
+          "require": "plate"
+        },
+        {
+          "label": "Record our answer together",
+          "to": "s36",
+          "give": "",
+          "require": "voice"
+        },
+        {
+          "label": "Ask Ida for tea",
+          "to": "s32",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s32",
+      "title": "The last two slices",
+      "text": "Two slices of cake are left on the table. One has lost its marzipan rose. Ida always ate it before we blew out the candles. “Do you still have your violin?” she asks.",
+      "choices": [
+        {
+          "label": "Play in the waiting room tomorrow",
+          "to": "s37",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Play her the other side of the tape",
+          "to": "s30",
+          "give": "",
+          "require": "reel"
+        },
+        {
+          "label": "Walk back under the lamps together",
+          "to": "s31",
+          "give": "",
+          "require": "light"
+        }
+      ]
+    },
+    {
+      "id": "s33",
+      "title": "Applause",
+      "text": "Nobody in the hall can tell when the recording ends. Ida claps first. Then she hands me a spoon. For a while we play the empty glasses just as we used to.",
+      "choices": []
+    },
+    {
+      "id": "s34",
+      "title": "For her ears only",
+      "text": "I put only her name and the time on the envelope. In the morning I find train tickets on the table. Two returns. This time she’s coming with me.",
+      "choices": []
+    },
+    {
+      "id": "s35",
+      "title": "Out of service",
+      "text": "Under number six, I write one last entry in the ledger. “Two passengers. Both got off.” I close the book. For the first time, the window reflects nothing but snow.",
+      "choices": []
+    },
+    {
+      "id": "s36",
+      "title": "A third voice",
+      "text": "We lean into the microphone and each say our name. In the headphones someone laughs, then clears his throat exactly as Dad used to before an announcement.",
+      "choices": []
+    },
+    {
+      "id": "s37",
+      "title": "Morning service",
+      "text": "No car comes in the morning. Just before eight, five children with violins knock at the door. Ida invited them to my first lesson. The waiting room has excellent acoustics.",
+      "choices": []
+    }
+  ]
+}

@@ -1,0 +1,312 @@
+{
+  "title": "Jedenásť minút",
+  "start": "s21",
+  "nodes": [
+    {
+      "id": "s21",
+      "title": "Posledná služba",
+      "text": "O polnoci vypnú vysielač na hrebeni. Balím šálky, keď z reproduktora zaznie sestrin hlas. „Mila, zadrž poslednú kabínku. Ešte idem.“\n\nIda je o dve izby ďalej. Práve krája tortu na svojej rozlúčke s prácou.",
+      "choices": [
+        {
+          "label": "Otvoriť knihu jázd",
+          "to": "s22",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Vyjsť na nástupište",
+          "to": "s23",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Odpovedať do mikrofónu",
+          "to": "s24",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s22",
+      "title": "Dva podpisy",
+      "text": "Medzi stranami sú dve modré kópie tej istej jazdy. Na prvej je pri odchode môj podpis. Na druhej veľkými písmenami STOJ. Obe som napísala ja.",
+      "choices": [
+        {
+          "label": "Vziať kópie do archívu",
+          "to": "s25",
+          "give": "ledger",
+          "require": ""
+        },
+        {
+          "label": "Porovnať časy s hodinami",
+          "to": "s26",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s23",
+      "title": "Pod prázdnym lanom",
+      "text": "Na snehu je obdĺžnik svetla. Kabínka tu už štyridsať rokov nestojí, no niekto sa zvnútra pokúša zotrieť paru z okna.",
+      "choices": [
+        {
+          "label": "Rozsvietiť lampy na hrane plošiny",
+          "to": "s27",
+          "give": "light",
+          "require": ""
+        },
+        {
+          "label": "Zdvihnúť mosadznú tabuľku zo snehu",
+          "to": "s28",
+          "give": "plate",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s24",
+      "title": "Skúška spojenia",
+      "text": "„Počujem ťa.“ Po chvíli sa mi vlastný hlas vráti. Je vyšší, než ho poznám. V pozadí cinkne lyžička. Takú sme mávali v starej čakárni.",
+      "choices": [
+        {
+          "label": "Nahrať odpoveď na voľný kotúč",
+          "to": "s26",
+          "give": "voice",
+          "require": ""
+        },
+        {
+          "label": "Hľadať pôvodný záznam",
+          "to": "s25",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s25",
+      "title": "Police z borovice",
+      "text": "Ida značila pásky farbou laku na nechty. Červená bola na búrky. Zelená na skúšky. Na škatuli s dnešným dátumom sú dva odtlačky detských palcov.",
+      "choices": [
+        {
+          "label": "Založiť pásku do prehrávača",
+          "to": "s29",
+          "give": "reel",
+          "require": ""
+        },
+        {
+          "label": "Vrátiť sa na nástupište",
+          "to": "s23",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Priložiť obe kópie na svetlo",
+          "to": "s30",
+          "give": "",
+          "require": "ledger"
+        }
+      ]
+    },
+    {
+      "id": "s26",
+      "title": "O jedenásť minút",
+      "text": "Staničné hodiny meškajú presne o jedenásť minút. Otec nás kedysi učil, že tak dlho trvá cesta hore. Vraj preto, aby nám nikdy neušla kabínka.",
+      "choices": [
+        {
+          "label": "Povedať nahlas čas odchodu",
+          "to": "s29",
+          "give": "voice",
+          "require": ""
+        },
+        {
+          "label": "Prelistovať knihu jázd",
+          "to": "s22",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Pustiť Ide nahratú odpoveď",
+          "to": "s31",
+          "give": "",
+          "require": "voice"
+        }
+      ]
+    },
+    {
+      "id": "s27",
+      "title": "Svetlá v hmle",
+      "text": "Lampy sa postupne rozsvecujú až po krajný stĺp. V jeho tieni kľačí dievča. Zapína sestre pracku na korčuli, tú, čo vždy vyskakovala.",
+      "choices": [
+        {
+          "label": "Zavolať na dievčatá",
+          "to": "s29",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Zodvihnúť tabuľku pri stĺpe",
+          "to": "s28",
+          "give": "plate",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s28",
+      "title": "Číslo šesť",
+      "text": "Vzadu na tabuľke sú štyri ryhy. Po jednej za každý raz, keď sme išli hore bez lístka. Piaty raz nás otec chytil.",
+      "choices": [
+        {
+          "label": "Odložiť tabuľku k rádiu",
+          "to": "s29",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Ukázať Ide vysvietené nástupište",
+          "to": "s31",
+          "give": "",
+          "require": "light"
+        },
+        {
+          "label": "Pozrieť, kto vtedy slúžil",
+          "to": "s22",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s29",
+      "title": "Druhý hlas",
+      "text": "Zo šumu vystúpi druhá veta. „Mila, tentoraz odíď. Na skúšku ráno musíš stihnúť vlak.“\n\nNa tú školu som nikdy nenastúpila. Celý čas som si myslela, že ma Ida prosila, aby som zostala.",
+      "choices": [
+        {
+          "label": "Prehrať pásku aj z druhej strany",
+          "to": "s30",
+          "give": "",
+          "require": "reel"
+        },
+        {
+          "label": "Porovnať svoj hlas s Idiným",
+          "to": "s31",
+          "give": "",
+          "require": "voice"
+        },
+        {
+          "label": "Odniesť sestre šálku čaju",
+          "to": "s32",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s30",
+      "title": "Čo sa nezmestilo na papier",
+      "text": "Oba odkazy vznikli v tú istú noc, jedenásť minút po sebe. Prvý bol pre mňa. Druhý pre výpravcu, ktorý už odniesol kľúče domov.",
+      "choices": [
+        {
+          "label": "Odvysielať celý rozhovor do sály",
+          "to": "s33",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Nechať odkaz len pre Idu",
+          "to": "s34",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Doplniť do knihy chýbajúci riadok",
+          "to": "s35",
+          "give": "",
+          "require": "ledger"
+        }
+      ]
+    },
+    {
+      "id": "s31",
+      "title": "Dve malé sestry",
+      "text": "Ida si pritiahne stoličku. „To si bola ty, kto volal z údolia?“ Zrazu si obe pamätáme, ako sme si večer zo žartu vymenili menovky na kabátoch.",
+      "choices": [
+        {
+          "label": "Zavesiť číslo šesť na miesto",
+          "to": "s35",
+          "give": "",
+          "require": "plate"
+        },
+        {
+          "label": "Nahrať spoločnú odpoveď",
+          "to": "s36",
+          "give": "",
+          "require": "voice"
+        },
+        {
+          "label": "Požiadať Idu o čaj",
+          "to": "s32",
+          "give": "",
+          "require": ""
+        }
+      ]
+    },
+    {
+      "id": "s32",
+      "title": "Posledné dva kúsky",
+      "text": "Na stole zostali dva kúsky torty. Z jedného chýba ruža z marcipánu. Ida ju vždy zjedla skôr, než sa sfúkli sviečky. „Máš ešte husle?“ pýta sa.",
+      "choices": [
+        {
+          "label": "Zahrať ráno v čakárni",
+          "to": "s37",
+          "give": "",
+          "require": ""
+        },
+        {
+          "label": "Pustiť jej druhú stranu pásky",
+          "to": "s30",
+          "give": "",
+          "require": "reel"
+        },
+        {
+          "label": "Vrátiť sa spolu pod lampy",
+          "to": "s31",
+          "give": "",
+          "require": "light"
+        }
+      ]
+    },
+    {
+      "id": "s33",
+      "title": "Potlesk",
+      "text": "Nikto v sále nevie, kedy sa záznam končí. Prvá zatlieska Ida. Potom mi podá lyžičku a chvíľu hráme na prázdnych pohároch ako kedysi.",
+      "choices": []
+    },
+    {
+      "id": "s34",
+      "title": "Do vlastných rúk",
+      "text": "Na obálku napíšem len jej meno a čas. Ráno nájdem na stole lístky na vlak. Dva spiatočné. Tentoraz pôjde so mnou.",
+      "choices": []
+    },
+    {
+      "id": "s35",
+      "title": "Vyradené z prevádzky",
+      "text": "Do starej knihy pod číslom šesť pripíšem posledný riadok. „Dve cestujúce. Obe vystúpili.“ Keď zaklapnem dosky, v okne sa prvý raz odráža len sneh.",
+      "choices": []
+    },
+    {
+      "id": "s36",
+      "title": "Tretí hlas",
+      "text": "Skloníme sa k mikrofónu. Každá z nás povie svoje meno. V slúchadlách sa ktosi zasmeje a odkašle si presne tak, ako to robieval otec pred hlásením.",
+      "choices": []
+    },
+    {
+      "id": "s37",
+      "title": "Ranný spoj",
+      "text": "Kabínka už ráno nepríde. Zato pred ôsmou zaklope na dvere päť detí s husľami. Ida ich pozvala na moju prvú hodinu. Čakáreň má výbornú akustiku.",
+      "choices": []
+    }
+  ]
+}

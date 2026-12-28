@@ -220,3 +220,178 @@ test('playing an intermediate scene retains the inventory from the selected rout
   await p.keyboard.press('1');
   assert.equal(await p.textContent('#page h2'), 'Into the light');
 });
+
+test('changing the viewport preserves keyboard navigation in a rerendered scene graph', async (t) => {
+  const p = await open(t);
+  await p.focus('[data-id=s1]');
+  await p.keyboard.press('ArrowDown');
+  await p.setViewportSize({ width: 980, height: 870 });
+  await p.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  );
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.id), 's2');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.inputValue('#section'), 'The kiosk');
+});
+
+test('both language directions replay all five signal endings. Language changes keep the same bookmark, flags and journal', async (t) => {
+  for (const lang of ['sk', 'en']) {
+    const p = await open(t, 1280, 790, lang);
+    const read = async (code) =>
+      JSON.parse(
+        await readFile(new URL('../Godot/story-signal-' + code + '.json', import.meta.url))
+      );
+    const book = await read(lang),
+      twin = await read(lang === 'sk' ? 'en' : 'sk');
+    const heading = (s, id) => s.nodes.find((n) => n.id === id).title;
+    await p.click('#signal');
+    await p.click('#play');
+    assert.equal(await p.textContent('#page h2'), heading(book, 's21'));
+    for (const [id, path] of Object.entries({
+      s33: '1131',
+      s34: '1132',
+      s35: '1133',
+      s36: '3131',
+      s37: '11121',
+    })) {
+      await p.keyboard.press('r');
+      for (const digit of path) await p.keyboard.press(digit);
+      assert.equal(await p.textContent('#page h2'), heading(book, id));
+      await p.keyboard.press('t');
+      assert.equal(await p.textContent('#page h2'), heading(twin, id));
+      await p.keyboard.press('t');
+    }
+    for (const key of ['r', '2', '1', 'b', 'r', 'p', 't', 'l']) await p.keyboard.press(key);
+    assert.equal(await p.textContent('#page h2'), heading(twin, 's27'));
+    assert.ok((await p.textContent('.opposite h3')).includes(heading(book, 's27')));
+    assert.match(await p.textContent('.inventory'), /light/);
+    assert.ok(await p.locator('#reader.station.illuminated').count());
+    await p.keyboard.press('j');
+    await p.keyboard.press('t');
+    await p.locator('.pick').last().click();
+    assert.equal(await p.textContent('#page h2'), heading(book, 's21'));
+    assert.equal(await p.locator('.inventory').count(), 0);
+    await p.keyboard.press('l');
+    assert.equal(await p.textContent('#page h2'), heading(book, 's27'));
+  }
+});
+
+test('touch authoring, gap navigation, undo and PO exchange preserve source work and reject incompatible imports', async (t) => {
+  const p = await open(t, 320, 680, 'sk', true);
+  await p.tap('#signal');
+  const source = (await save(p, '#json', '.json')).toString();
+  await p.tap('#translate');
+  const body = p.locator('[data-context="s21/body"]');
+  const original = await body.inputValue();
+  const po = await save(p, '#edition-po', '.po');
+  const json = await save(p, '#edition-json', '.json');
+  await fits(p);
+  await body.fill('');
+  await p.tap('#edition-next');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.context), 's21/body');
+  assert.ok(await p.isDisabled('#edition-html'));
+  await p.tap('#edition-undo');
+  assert.equal(await body.inputValue(), original);
+  await p.tap('#edition-empty');
+  assert.ok(await p.isDisabled('#edition-preview'));
+  const load = (name, buffer) =>
+    p.setInputFiles('#edition-file', { name, mimeType: 'application/octet-stream', buffer });
+  await load('story.po', po);
+  await p.waitForFunction(() => document.querySelector('#edition-progress').value === 67);
+  assert.equal(await body.inputValue(), original);
+  const broken = JSON.parse(json);
+  broken.nodes[0].choices[0].require = 'gate';
+  await load('bad.json', Buffer.from(JSON.stringify(broken)));
+  await p.waitForSelector('#edition-message.issue');
+  assert.equal(await body.inputValue(), original);
+  assert.ok(json.equals(await save(p, '#edition-json', '.json')));
+  await p.tap('#edition-empty');
+  await load('translation.json', json);
+  await p.waitForFunction(() => document.querySelector('#edition-progress').value === 67);
+  await p.selectOption('#edition-scene', 's27');
+  await p.tap('#edition-preview');
+  assert.match(await p.textContent('.inventory'), /light/);
+  await p.tap('#read-language');
+  assert.equal(await p.textContent('#page h2'), 'Lamps in the mist');
+  await p.tap('#large');
+  await fits(p);
+  await p.tap('#play');
+  assert.equal(await p.inputValue('#edition-scene'), 's27');
+  await p.tap('#translate');
+  assert.equal((await save(p, '#json', '.json')).toString(), source);
+});
+
+test('standalone bilingual HTML never executes translated prose, even after minification and a language switch', async (t) => {
+  const p = await open(t, 390, 844, 'sk', true);
+  await p.tap('#signal');
+  await p.tap('#translate');
+  const sentence =
+    '</script><script>window.executed = true</script><img src=x onerror="window.executed=true">\\\n🌘';
+  await p.fill('[data-context="s21/body"]', sentence);
+  const html = (await save(p, '#edition-html', '.html')).toString();
+  assert.ok(!html.includes(sentence));
+  await p.goto('about:blank');
+  await p.setContent(html);
+  await p.tap('#read-language');
+  assert.equal(await p.textContent('#page p'), sentence);
+  assert.equal(await p.evaluate(() => window.executed), undefined);
+  await p.tap('#read-both');
+  await fits(p);
+  await p.locator('.pick').nth(1).tap();
+  await p.locator('.pick').first().tap();
+  await p.tap('#mark');
+  await p.tap('#again');
+  await p.tap('#read-language');
+  await p.tap('#load-mark');
+  assert.equal(await p.textContent('#page h2'), 'Svetlá v hmle');
+  assert.match(await p.textContent('.inventory'), /light/);
+});
+
+test('a changed source phrase leaves a single review gap, and a reload does not persist the target', async (t) => {
+  const p = await open(t, 1120, 830);
+  await p.click('#translate');
+  await p.fill('[data-context="s1/title"]', 'Náš nový titul');
+  await p.click('#translate');
+  await p.fill('#text', 'A new sentence.');
+  await p.locator('#text').blur();
+  await p.click('#translate');
+  assert.equal(await p.inputValue('[data-context="s1/title"]'), 'Náš nový titul');
+  assert.equal(await p.inputValue('[data-context="s1/body"]'), '');
+  assert.equal(await p.locator('#edition-progress').getAttribute('value'), '23');
+  await p.reload();
+  await p.click('#translate');
+  assert.equal(await p.inputValue('[data-context="s1/title"]'), '');
+  assert.equal(await p.locator('#edition-progress').getAttribute('value'), '0');
+});
+
+test('direct reading links leave existing local drafts untouched and start with no storage calls', async (t) => {
+  const p = await open(t, 390, 844, 'sk', true);
+  await p.fill('#title', 'Rukopis');
+  await p.locator('#title').blur();
+  const saved = await p.evaluate(() => localStorage.getItem('ib.ink.1.sk'));
+  await p.addInitScript(() => {
+    window.storageCalls = [];
+    for (const method of ['getItem', 'setItem', 'removeItem', 'clear']) {
+      const current = Storage.prototype[method];
+      Storage.prototype[method] = function (...args) {
+        window.storageCalls.push(method);
+        return current.apply(this, args);
+      };
+    }
+  });
+  await p.goto(url + '?lang=sk&book=signal');
+  assert.equal(await p.textContent('#page h2'), 'Posledná služba');
+  await p.tap('#read-language');
+  assert.equal(await p.inputValue('#title'), 'Eleven Minutes');
+  for (const key of ['2', '1', 'b', 'r', 'l']) await p.keyboard.press(key);
+  await fits(p);
+  assert.deepEqual(await p.evaluate(() => window.storageCalls), []);
+  await p.tap('#play');
+  assert.equal(await p.inputValue('#title'), 'Rukopis');
+  assert.deepEqual(await p.evaluate(() => window.storageCalls), ['getItem']);
+  assert.equal(await p.evaluate(() => localStorage.getItem('ib.ink.1.sk')), saved);
+  await p.goto(url + '?lang=en&book=ferry&view=parallel');
+  assert.equal(await p.textContent('#page h2'), 'Pier three');
+  assert.match(await p.textContent('.opposite h3'), /Mólo/);
+  assert.deepEqual(await p.evaluate(() => window.storageCalls), []);
+});

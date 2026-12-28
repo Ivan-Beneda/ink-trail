@@ -61,5 +61,35 @@ func _initialize() -> void:
 				choice.give = "n" + str(counter)
 				counter += 1
 		assert(not book.load_data(sample))
+		var twin = Story.new()
+		var second := "en" if lang == "sk" else "sk"
+		assert(book.load_story("res://story-" + lang + ".json"))
+		assert(twin.load_story("res://story-" + second + ".json"))
+		assert(book.matches(twin))
+		assert(book.replay("2,1"))
+		assert(book.choices_in(twin).size() == 2)
+		assert(book.choices_in(twin)[0].to == "s6")
+		assert(book.load_story("res://story-signal-" + lang + ".json"))
+		assert(not book.matches(twin))
+		assert(twin.load_story("res://story-signal-" + second + ".json"))
+		assert(twin.matches(book))
+		for pair in [["1,1,3,1","s33"],["1,1,3,2","s34"],["1,1,3,3","s35"],["3,1,3,1","s36"],["1,1,1,2,1","s37"]]:
+			assert(book.replay(pair[0]))
+			assert(book.current().id == pair[1])
+			assert(book.choices().is_empty() and book.choices_in(twin).is_empty())
+			book.save_point()
+			book.previous()
+			assert(book.choices_in(twin).size() == book.choices().size())
+			assert(book.restore_point() and book.current().id == pair[1])
+			checks += 1
+		var copy: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://story-signal-en.json"))
+		copy.nodes.reverse()
+		assert(twin.load_data(copy) and book.matches(twin))
+		for key in ["to","give","require"]:
+			var incompatible: Dictionary = copy.duplicate(true)
+			incompatible.nodes.back().choices[0][key] = "s25" if key == "to" else "light"
+			assert(twin.load_data(incompatible) and not book.matches(twin))
+		copy.nodes.back().choices.reverse()
+		assert(twin.load_data(copy) and not book.matches(twin))
 	print("Godot passed ", checks, " branches including gated choices and backtracking")
 	quit()

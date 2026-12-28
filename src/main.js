@@ -3,7 +3,11 @@ import { normalize, layers, checkStory, standalone, routeReport } from './story.
 import enStory from '../Godot/story-en.json';
 import skStory from '../Godot/story-sk.json';
 import { mountReader, readerLayout } from './reader.ts';
+import enSignal from '../Godot/story-signal-en.json';
+import skSignal from '../Godot/story-signal-sk.json';
+import { translator, deskLayout } from './translator.js';
 import './style.css';
+import './edition.css';
 
 const escape = (s) =>
   String(s).replace(
@@ -11,7 +15,11 @@ const escape = (s) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   );
 const key = 'ink.1.' + (sk ? 'sk' : 'en');
-const sample = () => normalize(sk ? skStory : enStory);
+const books = [
+  { en: normalize(enStory), sk: normalize(skStory) },
+  { en: normalize(enSignal), sk: normalize(skSignal) },
+];
+const sample = (index = 0) => books[index][sk ? 'sk' : 'en'];
 let story,
   selected,
   mode = 'write',
@@ -21,17 +29,26 @@ let story,
   zoom = 1;
 const history = [],
   future = [];
-try {
-  story = normalize(read(key, null));
-} catch {
-  story = sample();
+const params = new URLSearchParams(location.search);
+const guestBook = params.get('book');
+let guest = guestBook === 'signal' || guestBook === 'ferry';
+function draft() {
+  try {
+    return normalize(read(key, null));
+  } catch {
+    return sample();
+  }
 }
+// Shared story links never read or replace a local draft. Opening the
+// editor from one of these links returns to the reader's own source.
+story = guest ? sample(guestBook === 'signal' ? 1 : 0) : draft();
 selected = story.start;
 const scene = (id) => story.nodes.find((n) => n.id === id);
 const tell = (message) => toast(message);
 $('#app').innerHTML = `<style>${readerLayout}</style>
 <header class="row"><svg width="35" viewBox="0 0 42 46" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 38Q7 6 36 4Q38 35 6 38L30 11M5 38L1 44M17 25L17 14M19 24L28 23"/><path d="M14 39H39"/><circle cx="32" cy="33" r="2" fill="currentColor"/></svg>
 <h1>Ink Trail</h1><input id="title" maxlength="80" aria-label="${t('Názov príbehu', 'Story title')}">
+<button id="translate" aria-pressed="false"></button>
 <button id="play" class="primary"></button>
 </header>
 <section id="studio">
@@ -39,7 +56,8 @@ $('#app').innerHTML = `<style>${readerLayout}</style>
 <button id="undo" aria-label="${t('Späť', 'Undo')}" title="Ctrl + Z">↶</button><button id="redo" aria-label="${t('Zopakovať', 'Redo')}" title="Ctrl + Shift + Z">↷</button>
 <span id="status" role="status"></span>
 <button id="new" class="push">${t('Nový', 'New')}</button>
-<button id="sample">${t('Ukážka', 'Example')}</button></div>
+<button id="sample">${t('Posledný prívoz', 'The Last Ferry')}</button>
+<button id="signal">${t('Jedenásť minút', 'Eleven Minutes')}</button></div>
 <div class="panes"><div class="workspace"><div class="map">
 <div class="map-bar row">
 <div><b>${t('Mapa príbehu', 'Story map')}</b><span>${t('Vyber scénu a uprav jej text.', 'Select a scene to edit its passage.')}</span></div>
@@ -58,10 +76,15 @@ $('#app').innerHTML = `<style>${readerLayout}</style>
 <aside id="edit"></aside></div>
 <datalist id="flaglist"></datalist>
 </section>
+${deskLayout}
 <section id="reader" hidden></section>
 <footer class="row"><span id="saved"></span><input type="file" id="file" hidden accept=".json,application/json">
 <button id="open">${t('Otvoriť', 'Load')} JSON</button><button id="json">${t('Zdroj', 'Source')} JSON ↓</button><button id="html">${t('Príbeh', 'Story')} HTML ↓</button>
 </footer>`;
+const desk = translator(books, (id, partner, language) => {
+  selected = id;
+  readFrom(stats.paths.get(id), { story: partner, language }, true);
+});
 function save() {
   const ok = store(key, story);
   $('#saved').textContent = ok
@@ -72,6 +95,9 @@ function graph() {
   const rows = layers(story),
     section = $('#tree'),
     area = $('#viewport');
+  const restore = section.contains(document.activeElement)
+    ? document.activeElement.dataset.id
+    : null;
   const compact = area.clientWidth < 540;
   const span = compact ? 119 : 191,
     nodeWidth = compact ? 108 : 164,
@@ -161,6 +187,7 @@ function graph() {
       }
     };
   }
+  if (restore) $('[data-id="' + restore + '"]')?.focus({ preventScroll: true });
 }
 function options(to) {
   return story.nodes
@@ -354,8 +381,9 @@ function refresh(full = true) {
     for (const el of $$('[data-target]'))
       el.innerHTML = options(scene(selected).choices[+el.dataset.target].to);
 }
-function apply(next, id, full = true) {
+function apply(next, id, full = true, inherit = false) {
   const validated = normalize(next);
+  if (inherit) desk.inherit(story, validated);
   history.push({ story, selected });
   if (history.length > 60) history.shift();
   future.length = 0;
@@ -372,7 +400,7 @@ function modify(action, id = selected, full = true) {
       next,
       next.nodes.find((n) => n.id === selected)
     );
-    apply(next, id, full);
+    apply(next, id, full, true);
   } catch (e) {
     refresh();
     tell(
@@ -432,6 +460,10 @@ $('#new').onclick = () =>
     's1'
   );
 $('#sample').onclick = () => apply(sample(), 's1');
+$('#signal').onclick = () => {
+  apply(sample(1), 's21');
+  focusNode();
+};
 $('#smaller').onclick = () => {
   zoom = Math.max(0.4, (zoom || 1) * 0.8);
   graph();
@@ -448,33 +480,84 @@ $('#fit').onclick = () => {
 new ResizeObserver(() => {
   if (mode === 'write') graph();
 }).observe($('#viewport'));
-function readFrom(path) {
+let returnMode = 'write';
+function readFrom(path, companion = desk.companion(story), together = false) {
+  returnMode = mode;
   mode = 'read';
-  display(path);
+  display(path, companion, together);
   const top = $('header').getBoundingClientRect().top;
   if (top < 0) $('header').scrollIntoView({ block: 'start' });
 }
-function display(path) {
-  const reading = mode === 'read';
-  $('#studio').hidden = reading;
+function display(path, companion, together = false) {
+  const reading = mode === 'read',
+    translating = mode === 'translate';
+  $('#studio').hidden = mode !== 'write';
+  $('#translator').hidden = !translating;
+  $('#translate').hidden = reading;
+  $('#translate').setAttribute('aria-pressed', String(translating));
+  $('#translate').textContent = translating ? t('← Upraviť', '← Edit') : t('Preložiť', 'Translate');
   $('#reader').hidden = !reading;
-  $('footer').hidden = reading;
-  $('#title').disabled = reading;
-  $('#play').textContent = reading ? t('← Upraviť', '← Edit') : t('Čítať →', 'Read →');
-  $('#open').disabled = reading;
+  $('footer').hidden = mode !== 'write';
+  $('#title').disabled = mode !== 'write';
+  $('#play').hidden = translating;
+  $('#play').textContent = reading
+    ? guest
+      ? '← Editor'
+      : returnMode === 'translate'
+        ? t('← Preklad', '← Translation')
+        : t('← Upraviť', '← Edit')
+    : t('Čítať →', 'Read →');
+  $('#open').disabled = mode !== 'write';
   if (reading) {
-    stopReader = mountReader($('#reader'), story, sk, path);
+    stopReader = mountReader(
+      $('#reader'),
+      story,
+      sk,
+      path,
+      companion.story,
+      together,
+      companion.language,
+      (title, language) => {
+        $('#title').value = title;
+        $('#title').lang = language;
+      }
+    );
   } else {
     stopReader?.();
-    refresh();
+    stopReader = null;
+    $('#title').value = story.title;
+    $('#title').lang = sk ? 'sk' : 'en';
+    if (translating) desk.open(story, selected, stats.paths);
+    else refresh();
   }
 }
-$('#play').onclick = () => {
-  if (mode === 'write') readFrom();
-  else {
+$('#translate').onclick = () => {
+  if (mode === 'write') {
+    mode = 'translate';
+    display();
+  } else if (mode === 'translate') {
+    selected = desk.scene();
     mode = 'write';
     display();
     focusNode();
+  }
+};
+$('#play').onclick = () => {
+  if (mode === 'write') readFrom();
+  else if (mode === 'read') {
+    mode = returnMode;
+    if (guest) {
+      guest = false;
+      story = draft();
+      selected = story.start;
+      $('#saved').textContent = t(
+        'Zmeny sa uložia v prehliadači.',
+        'Edits are saved in this browser.'
+      );
+    }
+    display();
+    if (mode === 'write') focusNode();
+    else $('#edition-preview').focus({ preventScroll: true });
   }
 };
 addEventListener('keydown', (e) => {
@@ -507,6 +590,11 @@ $('#file').onchange = async (e) => {
     tell(t('Neplatný súbor Ink Trail', 'Invalid Ink Trail file'));
   }
 };
-display();
-save();
+if (guest) {
+  readFrom([], undefined, params.get('view') === 'parallel');
+} else {
+  display();
+  if (params.get('view') === 'translate') $('#translate').click();
+  save();
+}
 ready();
